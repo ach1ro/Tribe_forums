@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Главная | Tribe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #121212; color: #e5e7eb; }
+        .interest-chip:hover { background-color: #3b82f6; transition: 0.3s; }
+    </style>
+</head>
+<body>
+    <header class="flex justify-between items-center p-6 border-b border-gray-800">
+        <div class="flex items-center gap-2">
+            <a class="fixed top-5 left-6 flex items-center justify-center w-12 h-12 bg-gray-900 border border-gray-800 rounded-2xl hover:bg-gray-800 transition-all duration-300 group shadow-lg cursor-pointer">
+                <span class="text-blue-500 font-black text-2xl group-hover:scale-110 transition-transform">Tr</span>
+            </a>
+        </div>
+
+        {% if user %}
+        <div class="flex items-center gap-4">
+            <span class="text-gray-400 text-sm font-medium">{{ user.username }}</span>
+            <a href="/profile" class="w-10 h-10 bg-gray-800 border border-gray-700 rounded-full overflow-hidden hover:border-blue-500 transition shadow-lg">
+                <img src="{{ user.avatar_url if user.avatar_url else '/static/default-avatar.png' }}"
+                     alt="Profile"
+                     class="w-full h-full object-cover">
+            </a>
+        </div>
+        {% else %}
+        <a href="/auth/login" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 rounded-full text-sm font-medium transition inline-block">
+            Войти
+        </a>
+        {% endif %}
+    </header>
+
+    <main class="max-w-6xl mx-auto mt-12 px-4">
+        <section class="text-center mb-16">
+            <h1 class="text-4xl font-bold mb-6">Найди свое сообщество</h1>
+            <div class="relative max-w-2xl mx-auto">
+                <input type="text" placeholder="Поиск по названию, тематике или интересам..."
+                       class="w-full p-4 bg-gray-800 border border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button class="absolute right-3 top-3 px-4 py-1.5 bg-gray-700 rounded-lg text-sm">Найти</button>
+            </div>
+        </section>
+
+        <section class="mb-12">
+            <h2 class="text-lg text-gray-400 mb-4 uppercase tracking-widest text-center">Ваши интересы</h2>
+            <div class="flex flex-wrap justify-center gap-3">
+                <button class="interest-chip px-5 py-2 bg-gray-800 border border-gray-700 rounded-full">Программирование</button>
+                <button class="interest-chip px-5 py-2 bg-gray-800 border border-gray-700 rounded-full">Дизайн</button>
+                <button class="interest-chip px-5 py-2 bg-gray-800 border border-gray-700 rounded-full">Игры</button>
+                <button class="interest-chip px-5 py-2 bg-gray-800 border border-gray-700 rounded-full">Наука</button>
+                <button class="interest-chip px-5 py-2 bg-gray-800 border border-gray-700 rounded-full">Музыка</button>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="p-6 bg-gray-800/50 border border-gray-700 rounded-2xl hover:border-blue-500 transition cursor-pointer">
+                <h3 class="text-xl font-bold mb-2">Python Developers</h3>
+                <p class="text-gray-400 text-sm">Обсуждение FastAPI, Django и анализа данных.</p>
+                <div class="mt-4 flex gap-2">
+                    <span class="text-xs bg-gray-700 px-2 py-1 rounded">12k участников</span>
+                </div>
+            </div>
+            </section>
+    </main>
+</body>
+</html>

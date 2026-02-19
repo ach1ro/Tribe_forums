@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Регистрация | Tribe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>body { background-color: #121212; color: #e5e7eb; }</style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <a href="/" class="fixed top-6 left-6 flex items-center justify-center w-12 h-12 bg-gray-900 border border-gray-800 rounded-2xl hover:bg-gray-800 transition-all duration-300 group shadow-lg">
+        <span class="text-blue-500 font-black text-2xl group-hover:scale-110 transition-transform">Tr</span>
+    </a>
+    <div class="w-full max-w-md p-8 bg-gray-900 border border-gray-800 rounded-3xl shadow-2xl">
+        <div class="mb-8 text-center">
+            <h2 class="text-3xl font-bold">Регистрация</h2>
+        </div>
+
+        {% if error %}
+        <div class="mb-4 p-3 bg-red-900/30 border border-red-500/50 text-red-400 text-sm rounded-xl text-center">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form action="/auth/register" method="post" class="space-y-5">
+            <div>
+                <label class="block text-xs uppercase tracking-widest text-gray-500 mb-2 ml-1 font-semibold">Никнейм</label>
+                <input type="text" name="username" required placeholder="Имя"
+                       value="{{ username if username }}"
+                       class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
+            </div>
+
+            <div>
+                <label class="block text-xs uppercase tracking-widest text-gray-500 mb-2 ml-1 font-semibold">Ваш тег</label>
+                <div class="relative">
+                    <input type="text" id="user_tag" name="user_tag" required placeholder="#1234"
+                           value="{{ user_tag if user_tag }}"
+                           class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
+                    <span id="tag-status" class="absolute right-4 top-4 text-xs"></span>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs uppercase tracking-widest text-gray-500 mb-2 ml-1 font-semibold">Email</label>
+                <input type="email" name="email" required placeholder="name@example.com" value="{{ email if email }}"
+                       class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
+            </div>
+
+            <div>
+                <label class="block text-xs uppercase tracking-widest text-gray-500 mb-2 ml-1 font-semibold">Пароль</label>
+                <input type="password" name="password" required placeholder="••••••••"
+                       class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
+            </div>
+
+            <button type="submit" class="w-full py-4 bg-blue-600 hover:bg-blue-700 rounded-2xl font-bold text-lg transition shadow-lg shadow-blue-900/20">
+                Создать аккаунт
+            </button>
+        </form>
+        <div class="mt-6 text-center">
+            <p class="text-gray-500 text-sm">Уже есть аккаунт? <a href="/auth/login" class="text-blue-500 hover:underline">Войти</a></p>
+        </div>
+    </div> <script src="/static/js/tag_check.js"></script>
+    <script src="/static/js/validation.js"></script>
+</body>
+</html>
