@@ -2,6 +2,7 @@
 <html lang="ru" class="dark">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="/static/img/favicon.png">
     <title>Вход | Tribe</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>body { background-color: #121212; color: #e5e7eb; }</style>
@@ -21,10 +22,13 @@
         </div>
         {% endif %}
         <form action="/auth/login" method="post" class="space-y-5">
-            <input type="email" name="email" required placeholder="Email"
+            <input type="email" name="email" required placeholder="Email" maxlength="50"
                    class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
-            <input type="password" name="password" required placeholder="Пароль"
+            <input type="password" name="password" required placeholder="Пароль" maxlength="50"
                    class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
+            <div class="text-right mt-2">
+                <a href="/auth/forgot-password" class="text-sm text-gray-500 hover:text-blue-500 transition">Забыли пароль?</a>
+            </div>
 
             <button type="submit" class="w-full py-4 bg-blue-600 hover:bg-blue-700 rounded-2xl font-bold text-lg transition shadow-lg shadow-blue-900/20">
                 Войти

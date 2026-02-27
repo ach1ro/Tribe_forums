@@ -2,6 +2,7 @@
 <html lang="ru" class="dark">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="/static/img/favicon.png">
     <title>Регистрация | Tribe</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>body { background-color: #121212; color: #e5e7eb; }</style>
@@ -26,6 +27,7 @@
                 <label class="block text-xs uppercase tracking-widest text-gray-500 mb-2 ml-1 font-semibold">Никнейм</label>
                 <input type="text" name="username" required placeholder="Имя"
                        value="{{ username if username }}"
+                       minlength="2" maxlength="32"
                        class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
             </div>
 
@@ -34,6 +36,7 @@
                 <div class="relative">
                     <input type="text" id="user_tag" name="user_tag" required placeholder="#1234"
                            value="{{ user_tag if user_tag }}"
+                           maxlength="15"
                            class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
                     <span id="tag-status" class="absolute right-4 top-4 text-xs"></span>
                 </div>
@@ -41,13 +44,13 @@
 
             <div>
                 <label class="block text-xs uppercase tracking-widest text-gray-500 mb-2 ml-1 font-semibold">Email</label>
-                <input type="email" name="email" required placeholder="name@example.com" value="{{ email if email }}"
+                <input type="email" name="email" required placeholder="name@example.com" value="{{ email if email }}" maxlength="50"
                        class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
             </div>
 
             <div>
                 <label class="block text-xs uppercase tracking-widest text-gray-500 mb-2 ml-1 font-semibold">Пароль</label>
-                <input type="password" name="password" required placeholder="••••••••"
+                <input type="password" name="password" required placeholder="••••••••" maxlength="50"
                        class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
             </div>
 
@@ -58,7 +61,8 @@
         <div class="mt-6 text-center">
             <p class="text-gray-500 text-sm">Уже есть аккаунт? <a href="/auth/login" class="text-blue-500 hover:underline">Войти</a></p>
         </div>
-    </div> <script src="/static/js/tag_check.js"></script>
+    </div>
+    <script src="/static/js/form_validation.js"></script>
     <script src="/static/js/validation.js"></script>
 </body>
 </html>

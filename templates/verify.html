@@ -2,6 +2,7 @@
 <html lang="ru" class="dark">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="/static/img/favicon.png">
     <title>Подтверждение | Tribe</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>body { background-color: #121212; color: #e5e7eb; }</style>
@@ -21,7 +22,7 @@
 
         <form action="/auth/verify" method="post" class="space-y-5">
             <input type="hidden" name="email" value="{{ email }}">
-            <input type="text" name="code" required placeholder="000000" maxlength="6"
+            <input type="text" name="code" id="verification-code" required placeholder="000000" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*"
                    class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl text-center text-2xl tracking-widest focus:ring-2 focus:ring-blue-500 outline-none transition">
             <button type="submit" class="w-full py-4 bg-blue-600 hover:bg-blue-700 rounded-2xl font-bold text-lg transition">Подтвердить</button>
         </form>
@@ -39,9 +40,8 @@
                 Повторная отправка будет доступна через <span id="seconds">60</span> сек.
             </p>
         </div>
-
-<script src="/static/js/verify_timer.js"></script>
     </div>
-    <script src="/static/js/verify_timer.js"></script>
+<script src="/static/js/verify_timer.js"></script>
+<script src="/static/js/validation_code.js"></script>
 </body>
 </html>

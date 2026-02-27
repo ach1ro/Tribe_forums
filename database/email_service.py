@@ -1,12 +1,16 @@
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+MAIL_USERNAME = os.getenv("MAIL_USERNAME")
+MAIL_PASSWORD = os.getenv("MAIL_PASSWORD")
 
 # Настройки вашей почты
-SMTP_SERVER = "smtp.gmail.com" # Или другой ваш сервер
+SMTP_SERVER = "smtp.gmail.com"
 SMTP_PORT = 587
-MAIL_USERNAME = "project.pd.tribe@gmail.com"
-MAIL_PASSWORD = "zegr cjok fowi bfbr" # Специальный пароль приложения
 
 def send_verification_email(email_to: str, code: str):
     msg = MIMEMultipart()

@@ -1,19 +1,19 @@
+from datetime import datetime, timedelta
+
 from fastapi import APIRouter, Request, Form, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 import re
 import random
+from fastapi.responses import JSONResponse
+from sqlalchemy.sql.functions import user
+
 from database.config import get_db
 from database.email_service import send_verification_email
-from database.models import User
-from database.utils import hash_password, verify_password, create_access_token
+from database.models import User, RefreshToken
+from database.utils import hash_password, verify_password, create_access_token, create_tokens, get_user_from_token
 import os
-
-
-# Находим путь к папке templates относительно корня
-base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-templates = Jinja2Templates(directory=os.path.join(base_path, "templates"))
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 templates = Jinja2Templates(directory="templates")
@@ -96,6 +96,10 @@ async def register_user(
         # 5. Подготовка данных
         hashed_pw = hash_password(password)
         code = str(random.randint(100000, 999999))
+        user.registration_code = code
+        # Устанавливаем срок 24 часа
+        user.registration_at = datetime.utcnow() + timedelta(hours=24)
+        db.commit()
 
         # 6. Отправка письма
         email_sent = send_verification_email(email, code)
@@ -103,6 +107,18 @@ async def register_user(
             return templates.TemplateResponse("register.html", {
                 "request": request, "error": "Не удалось отправить письмо. Проверьте email.",
                 "email": email, "username": username, "user_tag": user_tag
+            })
+
+        user_tag = user_tag.strip().replace(" ", "")
+
+        # Перед сохранением в БД:
+        if not user_tag.startswith("#"):
+            user_tag = f"#{user_tag}"
+
+        if len(user_tag) < 4:
+            return templates.TemplateResponse("profile.html", {
+                "request": request,
+                "error": "Тег должен содержать минимум 3 символа после #"
             })
 
         # 7. Сохранение пользователя с новыми полями
@@ -126,6 +142,9 @@ async def register_user(
         return HTMLResponse(content=f"Ошибка сервера: {e}", status_code=500)
 
 
+
+
+
 @router.post("/login")
 async def login_user(
         request: Request,
@@ -144,21 +163,45 @@ async def login_user(
         return templates.TemplateResponse("verify.html",
                                           {"request": request, "email": email, "error": "Подтвердите почту"})
 
-    # 3. Создание токена доступа (JWT)
-    token = create_access_token(data={"sub": user.email})
 
-    # 4. Перенаправление на главную с установкой куки
-    response = RedirectResponse(url="/", status_code=303)
-
-    # Устанавливаем куку: httponly=True защищает от кражи токена скриптами
-    response.set_cookie(
-        key="access_token",
-        value=token,
-        httponly=True,
-        max_age=2592000  # Срок жизни куки (например, 30 дней в секундах)
+    access_token, refresh_token, refresh_expire = create_tokens(user.email)
+    # Сохраняем refresh_token в базу
+    new_refresh = RefreshToken(
+        token=refresh_token,
+        user_id=user.id,
+        expires_at=refresh_expire
     )
+    db.add(new_refresh)
+    db.commit()
 
+    # Кладем оба токена в HttpOnly куки (это безопаснее всего)
+    response = RedirectResponse(url="/", status_code=303)
+    response.set_cookie(key="access_token", value=access_token, httponly=True)
+    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True)
     return response
+
+@router.get("/refresh")
+async def refresh_session(request: Request, db: Session = Depends(get_db)):
+    refresh_token = request.cookies.get("refresh_token")
+    if not refresh_token:
+        return RedirectResponse(url="/auth/login")
+
+    # Проверка в БД
+    db_token = db.query(RefreshToken).filter(RefreshToken.token == refresh_token).first()
+    if not db_token or db_token.expires_at < datetime.utcnow():
+        return RedirectResponse(url="/auth/login")
+
+    # Генерируем новый access_token
+    from database.utils import create_tokens # импорт внутри, чтобы избежать циклов
+    user = db.query(User).filter(User.id == db_token.user_id).first()
+    new_access, _, _ = create_tokens(user.email)
+
+    # Редиректим обратно, откуда пришли, или на главную
+    response = RedirectResponse(url="/", status_code=303)
+    response.set_cookie(key="access_token", value=new_access, httponly=True)
+    return response
+
+
 
 
 @router.post("/verify")
@@ -196,12 +239,21 @@ async def verify_code(
     return response
 
 
+
+
+
 @router.post("/resend")
 async def resend_code(
         request: Request,
-        email: str = Form(...),
+        email: str = Form(None),
         db: Session = Depends(get_db)
 ):
+    if not email or email.strip() == "":
+        return JSONResponse(
+            status_code=400,
+            content={"error": "Введите Email перед отправкой кода"}
+        )
+
     user = db.query(User).filter(User.email == email).first()
 
     if not user:
@@ -234,3 +286,53 @@ async def logout():
     response = RedirectResponse(url="/", status_code=303)
     response.delete_cookie("access_token")
     return response
+
+
+
+
+# --- ВОССТАНОВЛЕНИЕ ПАРОЛЯ ---
+
+
+
+
+@router.get("/forgot-password", response_class=HTMLResponse)
+async def forgot_password_page(request: Request):
+    return templates.TemplateResponse("forgot_password.html", {"request": request})
+
+# routers/auth.py
+
+@router.post("/reset-password")
+async def reset_password(
+    request: Request,
+    email: str = Form(...),
+    code: str = Form(...),
+    new_password: str = Form(...),
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(User.email == email).first()
+
+    if not user:
+        return templates.TemplateResponse("forgot_password.html", {
+            "request": request, "error": "Пользователь не найден"
+        })
+
+    # 1. Проверяем, существует ли код вообще
+    if not user.reset_password_code or user.reset_password_code != code:
+        return templates.TemplateResponse("forgot_password.html", {
+            "request": request, "email": email, "error": "Неверный код восстановления"
+        })
+
+    # 2. ПРОВЕРКА СРОКА ДЕЙСТВИЯ (Главное исправление)
+    if datetime.utcnow() > user.reset_password_at:
+        return templates.TemplateResponse("forgot_password.html", {
+            "request": request, "email": email,
+            "error": "Срок действия кода истек (30 мин). Запросите новый код."
+        })
+
+    # 3. Если всё ок, меняем пароль и ОБНУЛЯЕМ код, чтобы его нельзя было юзать второй раз
+    user.hashed_password = hash_password(new_password)
+    user.reset_password_code = None
+    user.reset_password_at = None
+    db.commit()
+
+    return RedirectResponse(url="/auth/login?msg=password_updated", status_code=303)
