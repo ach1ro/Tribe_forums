@@ -31,6 +31,8 @@ def get_user_from_token(token: str):
         return None
 
 
+# database/utils.py
+
 def create_tokens(subject: str):
     access_expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = jwt.encode(
@@ -43,4 +45,4 @@ def create_tokens(subject: str):
         {"sub": subject, "exp": refresh_expire, "type": "refresh"},
         SECRET_KEY, algorithm=ALGORITHM
     )
-    return access_token, refresh_token
+    return access_token, refresh_token, refresh_expire

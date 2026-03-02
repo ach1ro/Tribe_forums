@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 import re
 import random
 from fastapi.responses import JSONResponse
-from sqlalchemy.sql.functions import user
 
 from database.config import get_db
 from database.email_service import send_verification_email
@@ -93,12 +92,20 @@ async def register_user(
                 "email": email, "username": username, "user_tag": user_tag
             })
 
+        new_user = User(
+            username=username,
+            user_tag=user_tag,
+            email=email,
+            hashed_password=hash_password(password),
+            is_active=False  # Пока не подтвердит почту
+        )
+
         # 5. Подготовка данных
         hashed_pw = hash_password(password)
         code = str(random.randint(100000, 999999))
-        user.registration_code = code
+        new_user.registration_code = code
         # Устанавливаем срок 24 часа
-        user.registration_at = datetime.utcnow() + timedelta(hours=24)
+        new_user.registration_at = datetime.utcnow() + timedelta(hours=24)
         db.commit()
 
         # 6. Отправка письма
@@ -120,16 +127,6 @@ async def register_user(
                 "request": request,
                 "error": "Тег должен содержать минимум 3 символа после #"
             })
-
-        # 7. Сохранение пользователя с новыми полями
-        new_user = User(
-            username=username,
-            user_tag=formatted_tag,
-            email=email,
-            hashed_password=hashed_pw,
-            verification_code=code,
-            is_active=False
-        )
         db.add(new_user)
         db.commit()
         db.refresh(new_user)
@@ -212,7 +209,7 @@ async def verify_code(
         db: Session = Depends(get_db)
 ):
     # 1. Поиск пользователя по email и коду
-    user = db.query(User).filter(User.email == email, User.verification_code == code).first()
+    user = db.query(User).filter(User.email == email, User.registration_code == code).first()
 
     if not user:
         return templates.TemplateResponse("verify.html", {"request": request, "email": email, "error": "Неверный код"})
@@ -262,7 +259,7 @@ async def resend_code(
 
     # Генерируем новый код
     new_code = str(random.randint(100000, 999999))
-    user.verification_code = new_code
+    user.registration_code = new_code
     db.commit()
 
     # Отправка письма
