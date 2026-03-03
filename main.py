@@ -4,9 +4,9 @@ from fastapi.templating import Jinja2Templates
 from requests import Session
 from fastapi.staticfiles import StaticFiles
 from database.config import engine, get_db
-from database.models import Base, User
+from database.models import Base, User, Forum
 from database.utils import get_user_from_token, SECRET_KEY, ALGORITHM
-from routers import auth, users
+from routers import auth, users, forum
 from fastapi import Request
 from fastapi.responses import RedirectResponse
 from jose import jwt, JWTError
@@ -17,15 +17,17 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI()
 app.include_router(auth.router) # Подключаем маршруты авторизации
 app.include_router(users.router)
+app.include_router(forum.router)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 templates = Jinja2Templates(directory="templates")
 
 
 @app.get("/", response_class=HTMLResponse)
-async def read_root(request: Request, user: User = Depends(get_current_user)):
+async def read_root(request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    forums = db.query(Forum).all()
     # Всё! FastAPI сам проверит куки, найдет юзера в базе и положит в переменную user
-    return templates.TemplateResponse("index.html", {"request": request, "user": user})
+    return templates.TemplateResponse("index.html", {"request": request, "user": user, "forums": forums})
 
 
 # main.py

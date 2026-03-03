@@ -1,0 +1,134 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ forum.title }} | Tribe{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-8">
+
+    <div class="bg-gray-800/30 border border-gray-800 rounded-3xl p-8 mb-8">
+        <div class="flex flex-col md:flex-row items-center gap-8">
+            <img src="{{ forum.avatar_url or '/static/default_forum.png' }}"
+                 class="w-32 h-32 rounded-2xl object-cover border border-gray-700 shadow-2xl">
+
+            <div class="flex-1 text-center md:text-left">
+                <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 mb-3">
+                    <h1 class="text-4xl font-bold text-white tracking-tight">{{ forum.title }}</h1>
+                    <span class="px-3 py-1 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold rounded-full uppercase">
+                        {{ forum.category }}
+                    </span>
+                </div>
+                <p class="text-gray-400 text-lg max-w-2xl leading-relaxed">{{ forum.description }}</p>
+            </div>
+
+            <div class="w-full md:w-auto" id="follow-section">
+                {% if user %}
+                    {% if not is_following %}
+                        <button onclick="toggleFollow({{ forum.id }}, 'follow')"
+                                class="w-full md:w-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition-all shadow-lg shadow-blue-900/20 active:scale-95">
+                            Вступить в форум
+                        </button>
+                    {% else %}
+                        <button onclick="toggleFollow({{ forum.id }}, 'unfollow')"
+                                class="w-full md:w-auto px-8 py-3 bg-gray-800 hover:bg-red-900/30 border border-gray-700 hover:border-red-500/50 text-gray-300 hover:text-red-400 font-bold rounded-2xl transition-all active:scale-95">
+                            Покинуть форум
+                        </button>
+                    {% endif %}
+                {% else %}
+                    <a href="/auth/login" class="block text-center px-8 py-3 bg-blue-600/50 text-white/50 font-bold rounded-2xl cursor-not-allowed">
+                        Войдите, чтобы вступить
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <div class="lg:col-span-2 space-y-6">
+
+            {% if is_following %}
+            <div class="bg-gray-800/50 border border-gray-700 rounded-2xl p-6">
+                <h3 class="text-white font-bold mb-4">Создать новый пост</h3>
+                <form action="/forum/{{ forum.id }}/posts/create" method="POST" class="space-y-4">
+                    <input type="text" name="title" placeholder="Заголовок обсуждения" required
+                           class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+
+                    <textarea name="content" placeholder="О чем вы думаете?" rows="4" required
+                              class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all resize-none"></textarea>
+
+                    <div class="flex items-center justify-between gap-4">
+                        <input type="text" name="media_url" placeholder="Ссылка на изображение (опционально)"
+                               class="flex-1 bg-transparent text-sm text-gray-500 focus:outline-none border-b border-gray-800 focus:border-blue-500 pb-1 transition-colors">
+                        <button type="submit" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold transition-all">
+                            Опубликовать
+                        </button>
+                    </div>
+                </form>
+            </div>
+            {% else %}
+            <div class="bg-blue-900/10 border border-blue-500/20 rounded-2xl p-6 text-center">
+                <p class="text-blue-400 text-sm font-medium">Только участники племени могут создавать посты и участвовать в жизни сообщества.</p>
+            </div>
+            {% endif %}
+
+            {% for post in posts %}
+            <div class="bg-gray-800/40 border border-gray-700 rounded-2xl p-6 hover:border-gray-600 transition-all">
+                <div class="flex items-center justify-between mb-5">
+                    <div class="flex items-center gap-3">
+                        <img src="{{ post.author.avatar_url or '/static/default_avatar.png' }}" class="w-10 h-10 rounded-full border border-gray-700">
+                        <div>
+                            <p class="text-white text-sm font-bold">{{ post.author.username }}</p>
+                            <p class="text-gray-500 text-[10px] uppercase tracking-widest font-medium">{{ post.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+                        </div>
+                    </div>
+
+                    {% if user and (user.role in ['admin', 'moderator'] or user.id == post.author_id) %}
+                    <form action="/forum/posts/{{ post.id }}/delete" method="POST" onsubmit="return confirm('Удалить этот пост?')">
+                        <button class="text-gray-600 hover:text-red-500 transition-colors p-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+
+                <h2 class="text-xl font-bold text-white mb-3 leading-tight">{{ post.title }}</h2>
+                <p class="text-gray-400 text-sm mb-5 leading-relaxed">{{ post.content }}</p>
+
+                {% if post.media_url %}
+                <div class="rounded-xl overflow-hidden border border-gray-700 mb-5">
+                    <img src="{{ post.media_url }}" class="w-full max-h-[500px] object-cover">
+                </div>
+                {% endif %}
+
+                <div class="flex items-center gap-6 pt-4 border-t border-gray-800">
+                    <a href="/forum/post/{{ post.id }}" class="flex items-center gap-2 text-xs text-gray-500 hover:text-blue-400 transition-colors font-medium">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                        {{ post.comments|length }} комментария
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="space-y-6">
+            <div class="bg-gray-800/50 border border-gray-700 rounded-2xl p-6">
+                <h4 class="text-white font-bold mb-4 uppercase text-xs tracking-widest text-gray-400">О форумов</h4>
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-gray-500">Участников</span>
+                        <span class="text-blue-400 font-bold">{{ forum.followers|length }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-gray-500">Активность</span>
+                        <span class="text-blue-400 font-bold">{{ posts|length }} постов</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+<script src="/static/js/forum_actions.js"></script>
+{% endblock %}
