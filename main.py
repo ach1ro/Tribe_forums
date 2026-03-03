@@ -11,6 +11,7 @@ from fastapi import Request
 from fastapi.responses import RedirectResponse
 from jose import jwt, JWTError
 from routers.users import get_current_user
+from routers import admin
 
 Base.metadata.create_all(bind=engine)
 
@@ -18,6 +19,7 @@ app = FastAPI()
 app.include_router(auth.router) # Подключаем маршруты авторизации
 app.include_router(users.router)
 app.include_router(forum.router)
+app.include_router(admin.router)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 templates = Jinja2Templates(directory="templates")

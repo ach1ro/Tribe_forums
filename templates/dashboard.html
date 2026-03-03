@@ -1,0 +1,40 @@
+{% extends "layout.html" %}
+
+{% block title %}Админ-панель | Tribe{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-10 px-4">
+    <div class="flex items-center justify-between mb-10">
+        <h1 class="text-3xl font-bold">Панель управления</h1>
+        <div class="flex gap-4">
+            <a href="/admin/forums" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-xl text-sm transition">Управление форумами</a>
+            <a href="/admin/users" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-xl text-sm transition">Пользователи</a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+        <div class="p-6 bg-gray-900 border border-gray-800 rounded-3xl shadow-xl">
+            <p class="text-gray-500 text-xs uppercase tracking-widest mb-1">Всего участников</p>
+            <h2 class="text-4xl font-black text-blue-500">{{ stats.users_count }}</h2>
+        </div>
+        <div class="p-6 bg-gray-900 border border-gray-800 rounded-3xl shadow-xl">
+            <p class="text-gray-500 text-xs uppercase tracking-widest mb-1">Активных форумов</p>
+            <h2 class="text-4xl font-black text-purple-500">{{ stats.forums_count }}</h2>
+        </div>
+        <div class="p-6 bg-gray-900 border border-gray-800 rounded-3xl shadow-xl">
+            <p class="text-gray-500 text-xs uppercase tracking-widest mb-1">Создано постов</p>
+            <h2 class="text-4xl font-black text-green-500">{{ stats.posts_count }}</h2>
+        </div>
+    </div>
+
+    <div class="bg-blue-600/10 border border-blue-500/20 rounded-3xl p-8">
+        <h3 class="text-xl font-bold mb-4">Создать новый форум</h3>
+        <form action="/admin/forums/create" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <input type="text" name="title" placeholder="Название форума" required class="p-4 bg-gray-800 border border-gray-700 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="text" name="category" placeholder="Категория (напр. IT)" required class="p-4 bg-gray-800 border border-gray-700 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
+            <button type="submit" class="p-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition">Создать</button>
+            <textarea name="description" placeholder="Краткое описание" class="md:col-span-3 p-4 bg-gray-800 border border-gray-700 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+        </form>
+    </div>
+</div>
+{% endblock %}
