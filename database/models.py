@@ -1,6 +1,4 @@
 from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text, ForeignKey, Table, Enum, JSON
-from .config import Base
-from sqlalchemy import ForeignKey
 from sqlalchemy.orm import relationship
 from datetime import datetime
 import enum
@@ -11,7 +9,6 @@ class UserRole(str, enum.Enum):
     MODERATOR = "moderator"
     ADMIN = "admin"
 
-# Таблица связи для подписок (Многие-ко-многим)
 forum_followers = Table(
     "forum_followers",
     Base.metadata,
@@ -29,18 +26,12 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
     is_active = Column(Boolean, default=False)
     registration_code = Column(String, nullable=True)
-    registration_at = Column(DateTime, nullable=True)  # Время истечения (24ч)
+    registration_at = Column(DateTime, nullable=True)
     reset_password_code = Column(String, nullable=True)
-    reset_password_at = Column(DateTime, nullable=True)  # Время истечения (30 мин)
+    reset_password_at = Column(DateTime, nullable=True)
     role = Column(Enum(UserRole), default=UserRole.USER)
 
-    # СВЯЗЬ: указываем на модель Forum через таблицу forum_followers
-    followed_forums = relationship(
-        "Forum",
-        secondary="forum_followers",
-        back_populates="followers"
-    )
-
+    followed_forums = relationship("Forum", secondary="forum_followers", back_populates="followers")
     avatar_url = Column(String, nullable=True)
     bio = Column(String, nullable=True)
     refresh_tokens = relationship("RefreshToken", back_populates="user", cascade="all, delete-orphan")
@@ -60,24 +51,37 @@ class Forum(Base):
     title = Column(String(50), unique=True, nullable=False)
     description = Column(String(255))
     avatar_url = Column(String, nullable=True)
-    category = Column(String(30), index=True) # Например: 'Gaming', 'Tech'
+    category = Column(String(30), index=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    creator_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+    topics = relationship("Topic", back_populates="forum", cascade="all, delete-orphan")
+    followers = relationship("User", secondary=forum_followers, back_populates="followed_forums")
+    creator = relationship("User", foreign_keys=[creator_id])
+
+class Topic(Base):
+    __tablename__ = "topics"
+
+    id = Column(Integer, primary_key=True, index=True)
+    forum_id = Column(Integer, ForeignKey("forums.id", ondelete="CASCADE"))
+    title = Column(String(100), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    posts = relationship("Post", back_populates="forum", cascade="all, delete-orphan")
-    followers = relationship("User", secondary=forum_followers, back_populates="followed_forums")
+    forum = relationship("Forum", back_populates="topics")
+    posts = relationship("Post", back_populates="topic", cascade="all, delete-orphan")
 
 class Post(Base):
     __tablename__ = "posts"
 
     id = Column(Integer, primary_key=True, index=True)
-    forum_id = Column(Integer, ForeignKey("forums.id", ondelete="CASCADE"))
+    topic_id = Column(Integer, ForeignKey("topics.id", ondelete="CASCADE"))
     author_id = Column(Integer, ForeignKey("users.id"))
     title = Column(String(100), nullable=False)
     content = Column(Text, nullable=False)
     media_links = Column(JSON, nullable=True, default=[])
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    forum = relationship("Forum", back_populates="posts")
+    topic = relationship("Topic", back_populates="posts")
     author = relationship("User")
     comments = relationship("Comment", back_populates="post", cascade="all, delete-orphan")
 

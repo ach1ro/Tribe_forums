@@ -11,21 +11,21 @@
     </style>
 </head>
 <body>
-    <header class="flex justify-between items-center p-6 border-b border-gray-800">
-        <div class="flex items-center gap-2">
-            <a class="fixed top-5 left-6 flex items-center justify-center w-12 h-12 bg-gray-900 border border-gray-800 rounded-2xl hover:bg-gray-800 transition-all duration-300 group shadow-lg cursor-pointer">
+    <header class="flex justify-between items-center p-6 border-b border-gray-800 sticky top-0 bg-[#121212]/80 backdrop-blur-md z-50">
+        <div class="flex items-center gap-6">
+            <a href="/" class="flex items-center justify-center w-12 h-12 bg-gray-900 border border-gray-800 rounded-2xl hover:bg-gray-800 transition-all duration-300 group shadow-lg cursor-pointer">
                 <span class="text-blue-500 font-black text-2xl group-hover:scale-110 transition-transform">Tr</span>
             </a>
-        </div>
 
-        {% if user and user.role == 'admin' %}
-            <a href="/admin" class="flex items-center gap-2 px-4 py-2 bg-amber-500/10 border border-amber-500/20 text-amber-500 rounded-xl hover:bg-amber-500 hover:text-white transition">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                </svg>
-                Панель вождя
-            </a>
-        {% endif %}
+            {% if user and user.role == 'admin' %}
+                <a href="/admin" class="flex items-center gap-2 px-4 py-2 bg-amber-500/10 border border-amber-500/20 text-amber-500 rounded-xl hover:bg-amber-500 hover:text-white transition">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    </svg>
+                    Панель администратора
+                </a>
+            {% endif %}
+        </div>
 
         {% if user %}
         <div class="flex items-center gap-4">
@@ -71,7 +71,7 @@
         <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
             {% for forum in forums %}
             <div onclick="window.location.href='/forum/{{ forum.id }}'"
-                 class="p-6 bg-gray-800/50 border border-gray-700 rounded-2xl hover:border-blue-500 transition cursor-pointer group">
+                 class="p-6 bg-gray-800/50 border border-gray-700 rounded-2xl hover:border-blue-500 transition cursor-pointer group flex flex-col">
 
                 <div class="flex items-center gap-4 mb-4">
                     <img src="{{ forum.avatar_url or '/static/default_forum.png' }}"
@@ -82,7 +82,7 @@
                     </div>
                 </div>
 
-                <p class="text-gray-400 text-sm line-clamp-2 mb-4">
+                <p class="text-gray-400 text-sm line-clamp-2 mb-4 flex-grow">
                     {{ forum.description }}
                 </p>
 
@@ -94,13 +94,60 @@
                         Войти →
                     </span>
                 </div>
+
+                <!-- Кнопка удаления (видна только админам) -->
+                {% if user and user.role == 'admin' %}
+                <div class="mt-4 pt-3 border-t border-red-900/30 text-right">
+                    <!-- event.stopPropagation() нужен, чтобы при клике на кнопку нас не перекидывало внутрь форума -->
+                    <button onclick="event.stopPropagation(); openDeleteModal({{ forum.id }}, '{{ forum.title }}')" class="text-red-500 hover:text-red-400 text-xs font-bold uppercase tracking-wider">Удалить форум</button>
+                </div>
+                {% endif %}
             </div>
             {% else %}
             <div class="col-span-full text-center py-12">
-                <p class="text-gray-500">Племен пока нет. Станьте первым, кто создаст сообщество!</p>
+                <p class="text-gray-500">Форумов пока нет. Станьте первым, кто создаст сообщество!</p>
             </div>
             {% endfor %}
         </section>
+
+        <!-- Модальное окно и скрипт вынесены ЗА ПРЕДЕЛЫ цикла и показываются только админам -->
+        {% if user and user.role == 'admin' %}
+        <div id="deleteModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+            <div class="bg-gray-900 border border-gray-800 p-8 rounded-3xl max-w-sm w-full shadow-2xl">
+                <h3 class="text-xl font-bold mb-2">Удалить племя?</h3>
+                <p class="text-gray-400 text-sm mb-6">Вы собираетесь удалить <span id="modalForumName" class="text-white font-bold"></span>. Это действие нельзя отменить.</p>
+
+                <div class="flex gap-3">
+                    <button onclick="closeModal()" class="flex-1 py-3 bg-gray-800 hover:bg-gray-700 rounded-2xl transition font-bold">Отмена</button>
+                    <button id="confirmDeleteBtn" class="flex-1 py-3 bg-red-600 hover:bg-red-700 rounded-2xl transition font-bold">Да, удалить</button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+        let forumToDelete = null;
+
+        function openDeleteModal(id, name) {
+            forumToDelete = id;
+            document.getElementById('modalForumName').textContent = name;
+            document.getElementById('deleteModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('deleteModal').classList.add('hidden');
+        }
+
+        document.getElementById('confirmDeleteBtn').onclick = async () => {
+            if (!forumToDelete) return;
+            const response = await fetch(`/admin/forums/${forumToDelete}`, { method: 'DELETE' });
+            if (response.ok) {
+                window.location.reload();
+            } else {
+                alert("Ошибка при удалении");
+            }
+        };
+        </script>
+        {% endif %}
     </main>
 </body>
 </html>

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Request, Depends, HTTPException, Form
+from fastapi import APIRouter, Request, Depends, HTTPException, Form, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
@@ -15,23 +15,48 @@ async def admin_required(current_user: User = Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="Доступ запрещен. Только для вождей племени.")
     return current_user
 
+
 @router.get("/", response_class=HTMLResponse)
 async def admin_dashboard(
-    request: Request,
-    db: Session = Depends(get_db),
-    admin: User = Depends(admin_required)
+        request: Request,
+        db: Session = Depends(get_db),
+        admin: User = Depends(admin_required)
 ):
-    # Собираем статистику для дашборда
-    stats = {
-        "users_count": db.query(User).count(),
-        "forums_count": db.query(Forum).count(),
-        "posts_count": db.query(Post).count(),
-    }
+    # Получаем все форумы и пользователей для единой панели
+    forums = db.query(Forum).all()
+    users = db.query(User).all()
+
     return templates.TemplateResponse("dashboard.html", {
         "request": request,
-        "admin": admin,
-        "stats": stats
+        "user": admin,
+        "forums": forums,
+        "users": users
     })
+
+
+@router.post("/users/{user_id}/change-role")
+async def change_user_role(
+        user_id: int,
+        role: str = Form(...),
+        db: Session = Depends(get_db),
+        admin: User = Depends(admin_required)
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+    if user.id == admin.id:
+        raise HTTPException(status_code=400, detail="Нельзя изменить роль самому себе!")
+
+    # Проверяем, что переданная роль существует в Enum
+    try:
+        new_role = UserRole(role)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Недопустимая роль")
+
+    user.role = new_role
+    db.commit()
+    return {"status": "success", "new_role": user.role}
 
 @router.get("/forums", response_class=HTMLResponse)
 async def manage_forums(
@@ -42,6 +67,7 @@ async def manage_forums(
     forums = db.query(Forum).all()
     return templates.TemplateResponse("admin/forums.html", {
         "request": request,
+        "user": admin,
         "forums": forums
     })
 
@@ -53,7 +79,52 @@ async def admin_create_forum(
     db: Session = Depends(get_db),
     admin: User = Depends(admin_required)
 ):
-    new_forum = Forum(title=title, description=description, category=category)
+    # ДОБАВЛЕНО: creator_id=admin.id
+    new_forum = Forum(title=title, description=description, category=category, creator_id=admin.id)
     db.add(new_forum)
     db.commit()
-    return RedirectResponse(url="/admin/forums", status_code=303)
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@router.delete("/forums/{forum_id}")
+async def delete_forum(
+        forum_id: int,
+        db: Session = Depends(get_db),
+        admin: User = Depends(admin_required)
+):
+    forum = db.query(Forum).filter(Forum.id == forum_id).first()
+    if not forum:
+        raise HTTPException(status_code=404, detail="Форум не найден")
+
+    db.delete(forum)
+    db.commit()
+    return {"status": "success"}
+
+
+@router.get("/users", response_class=HTMLResponse)
+async def manage_users(
+        request: Request,
+        db: Session = Depends(get_db),
+        admin: User = Depends(admin_required)
+):
+    users = db.query(User).all()
+    return templates.TemplateResponse("admin/users.html", {
+        "request": request,
+        "users": users,
+        "user": admin
+    })
+
+
+@router.post("/users/{user_id}/toggle-status")
+async def toggle_user_status(
+        user_id: int,
+        db: Session = Depends(get_db),
+        admin: User = Depends(admin_required)
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if user.role == "admin":
+        raise HTTPException(status_code=400, detail="Нельзя заблокировать вождя!")
+
+    user.is_active = not user.is_active  # Переключаем статус
+    db.commit()
+    return {"status": "success", "new_status": user.is_active}

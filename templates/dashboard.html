@@ -6,35 +6,125 @@
 <div class="max-w-6xl mx-auto py-10 px-4">
     <div class="flex items-center justify-between mb-10">
         <h1 class="text-3xl font-bold">Панель управления</h1>
-        <div class="flex gap-4">
-            <a href="/admin/forums" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-xl text-sm transition">Управление форумами</a>
-            <a href="/admin/users" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-xl text-sm transition">Пользователи</a>
+    </div>
+
+    <!-- Управление форумами -->
+    <div class="mb-12">
+        <h2 class="text-2xl font-bold mb-6 text-purple-400">Управление форумами</h2>
+        <div class="overflow-x-auto bg-gray-900 border border-gray-800 rounded-3xl">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-gray-800 text-gray-500 text-xs uppercase tracking-widest">
+                        <th class="p-6">Форум</th>
+                        <th class="p-6">Категория</th>
+                        <th class="p-6">Участников</th>
+                        <th class="p-6 text-right">Действие</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for forum in forums %}
+                    <tr class="border-b border-gray-800 hover:bg-gray-800/30 transition">
+                        <td class="p-6 flex items-center gap-4">
+                            <img src="{{ forum.avatar_url or '/static/default_forum.png' }}" class="w-10 h-10 rounded-xl object-cover border border-gray-700" alt="Avatar" />
+                            <div>
+                                <span class="font-bold text-white block">{{ forum.title }}</span>
+                                <span class="text-xs text-gray-500">{{ forum.description|truncate(30) }}</span>
+                            </div>
+                        </td>
+                        <td class="p-6 text-blue-400 text-sm font-bold">{{ forum.category }}</td>
+                        <td class="p-6 text-gray-400">{{ forum.followers|length }}</td>
+                        <td class="p-6 text-right">
+                            <button onclick="openDeleteModal({{ forum.id }}, '{{ forum.title }}')" class="text-sm px-4 py-2 rounded-xl border border-red-900/50 text-red-500 hover:bg-red-500/10 transition">
+                                Удалить
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="p-6 text-center text-gray-500">Форумов пока нет.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-        <div class="p-6 bg-gray-900 border border-gray-800 rounded-3xl shadow-xl">
-            <p class="text-gray-500 text-xs uppercase tracking-widest mb-1">Всего участников</p>
-            <h2 class="text-4xl font-black text-blue-500">{{ stats.users_count }}</h2>
+    <!-- Управление пользователями -->
+    <div>
+        <h2 class="text-2xl font-bold mb-6 text-blue-400">Управление пользователями</h2>
+        <div class="overflow-x-auto bg-gray-900 border border-gray-800 rounded-3xl">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-gray-800 text-gray-500 text-xs uppercase tracking-widest">
+                        <th class="p-6">Пользователь</th>
+                        <th class="p-6">Email</th>
+                        <th class="p-6">Роль</th>
+                        <th class="p-6">Статус</th>
+                        <th class="p-6 text-right">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr class="border-b border-gray-800 hover:bg-gray-800/30 transition">
+                        <td class="p-6 flex items-center gap-3">
+                            {% if u.avatar_url %}
+                                <img src="{{ u.avatar_url }}" class="w-8 h-8 rounded-full object-cover border border-gray-700" alt="Avatar" />
+                            {% else %}
+                                <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-xs font-bold text-white">
+                                    {{ u.username[0]|upper }}
+                                </div>
+                            {% endif %}
+                            <div>
+                                <span class="font-medium text-white block">{{ u.username }}</span>
+                                <span class="text-xs text-gray-500">{{ u.user_tag }}</span>
+                            </div>
+                        </td>
+                        <td class="p-6 text-gray-400 text-sm">{{ u.email }}</td>
+                        <td class="p-6">
+                            {% if u.id != user.id %}
+                            <select onchange="changeUserRole({{ u.id }}, this.value)" class="bg-gray-800 border border-gray-700 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 outline-none">
+                                <option value="user" {{ 'selected' if u.role == 'user' else '' }}>Пользователь</option>
+                                <option value="moderator" {{ 'selected' if u.role == 'moderator' else '' }}>Модератор</option>
+                                <option value="admin" {{ 'selected' if u.role == 'admin' else '' }}>Админ</option>
+                            </select>
+                            {% else %}
+                            <span class="px-3 py-1 bg-amber-500/10 text-amber-500 text-xs font-bold rounded-full border border-amber-500/20">Вы (Админ)</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-6">
+                            {% if u.is_active %}
+                                <span class="px-3 py-1 bg-green-500/10 text-green-500 text-xs font-bold rounded-full border border-green-500/20">Активен</span>
+                            {% else %}
+                                <span class="px-3 py-1 bg-red-500/10 text-red-500 text-xs font-bold rounded-full border border-red-500/20">Заблокирован</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-6 text-right">
+                            {% if u.id != user.id %}
+                            <button onclick="toggleUserStatus({{ u.id }})" class="text-sm px-4 py-2 rounded-xl border {% if u.is_active %}border-red-900/50 text-red-500 hover:bg-red-500/10{% else %}border-green-900/50 text-green-500 hover:bg-green-500/10{% endif %} transition">
+                                {{ "Заблокировать" if u.is_active else "Разблокировать" }}
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-        <div class="p-6 bg-gray-900 border border-gray-800 rounded-3xl shadow-xl">
-            <p class="text-gray-500 text-xs uppercase tracking-widest mb-1">Активных форумов</p>
-            <h2 class="text-4xl font-black text-purple-500">{{ stats.forums_count }}</h2>
-        </div>
-        <div class="p-6 bg-gray-900 border border-gray-800 rounded-3xl shadow-xl">
-            <p class="text-gray-500 text-xs uppercase tracking-widest mb-1">Создано постов</p>
-            <h2 class="text-4xl font-black text-green-500">{{ stats.posts_count }}</h2>
-        </div>
-    </div>
-
-    <div class="bg-blue-600/10 border border-blue-500/20 rounded-3xl p-8">
-        <h3 class="text-xl font-bold mb-4">Создать новый форум</h3>
-        <form action="/admin/forums/create" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <input type="text" name="title" placeholder="Название форума" required class="p-4 bg-gray-800 border border-gray-700 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
-            <input type="text" name="category" placeholder="Категория (напр. IT)" required class="p-4 bg-gray-800 border border-gray-700 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
-            <button type="submit" class="p-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition">Создать</button>
-            <textarea name="description" placeholder="Краткое описание" class="md:col-span-3 p-4 bg-gray-800 border border-gray-700 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
-        </form>
     </div>
 </div>
+
+<!-- Модальное окно удаления форума -->
+<div id="deleteModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+    <div class="bg-gray-900 border border-gray-800 p-8 rounded-3xl max-w-sm w-full shadow-2xl">
+        <h3 class="text-xl font-bold mb-2 text-white">Удалить форум?</h3>
+        <p class="text-gray-400 text-sm mb-6">Вы собираетесь удалить <span id="modalForumName" class="text-white font-bold"></span>. Все посты и комментарии будут удалены. Это действие нельзя отменить.</p>
+
+        <div class="flex gap-3">
+            <button onclick="closeModal()" class="flex-1 py-3 bg-gray-800 hover:bg-gray-700 text-white rounded-2xl transition font-bold">Отмена</button>
+            <button id="confirmDeleteBtn" class="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white rounded-2xl transition font-bold">Да, удалить</button>
+        </div>
+    </div>
+</div>
+
+<script src="/static/js/admin_dashboard.js"></script>
 {% endblock %}

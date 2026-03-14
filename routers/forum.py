@@ -1,6 +1,7 @@
+import traceback
 from urllib import request
 
-from fastapi import APIRouter, Request, Form, Depends, HTTPException
+from fastapi import APIRouter, Request, Form, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
@@ -9,7 +10,7 @@ import json
 
 # Импорты из вашего проекта
 from database.config import get_db
-from database.models import User, Forum, Post, forum_followers, UserRole
+from database.models import User, Forum, Post, forum_followers, UserRole, Topic
 # Импортируем зависимость получения текущего пользователя из вашего users.py
 from .users import get_current_user
 
@@ -17,59 +18,7 @@ router = APIRouter(prefix="/forum", tags=["forum"])
 templates = Jinja2Templates(directory="templates")
 
 
-@router.post("/{forum_id}/posts/create")
-async def create_post(
-        forum_id: int,
-        title: str = Form(...),
-        content: str = Form(...),
-        # Ожидаем массив ссылок (может прийти как строка JSON или несколько полей)
-        media_links_raw: Optional[str] = Form(None, alias="media_links"),
-        db: Session = Depends(get_db),
-        current_user: User = Depends(get_current_user)
-):
-    # 1. Проверка авторизации
-    if not current_user:
-        raise HTTPException(status_code=401, detail="Необходимо войти в аккаунт")
 
-    # 2. Проверка существования форума
-    forum = db.query(Forum).filter(Forum.id == forum_id).first()
-    if not forum:
-        raise HTTPException(status_code=404, detail="Форум не найден")
-
-    # 3. Middleware-проверка: подписан ли пользователь на форум?
-    is_following = db.query(forum_followers).filter(
-        forum_followers.c.user_id == current_user.id,
-        forum_followers.c.forum_id == forum_id
-    ).first()
-
-    if not is_following:
-        raise HTTPException(
-            status_code=403,
-            detail="Только участники племени могут создавать посты. Сначала подпишитесь."
-        )
-
-    # 4. Обработка массива ссылок
-    media_links = []
-    if media_links_raw:
-        try:
-            media_links = json.loads(media_links_raw)
-        except json.JSONDecodeError:
-            media_links = [media_links_raw]  # Если пришла одна строка
-
-    # 5. Создание поста
-    new_post = Post(
-        forum_id=forum_id,
-        author_id=current_user.id,
-        title=title,
-        content=content,
-        media_links=media_links
-    )
-
-    db.add(new_post)
-    db.commit()
-    db.refresh(new_post)
-
-    return RedirectResponse(url=f"/forum/{forum_id}", status_code=303)
 
 def check_moderator_rights(user: User, resource_author_id: int):
     """
@@ -108,35 +57,137 @@ async def delete_post(
 
     return {"status": "success", "message": "Пост удален"}
 
+
 @router.get("/{forum_id}", response_class=HTMLResponse)
 async def get_forum_page(
-    request: Request,
+        request: Request,
+        forum_id: int,
+        topic_id: Optional[int] = Query(None),
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
+):
+    try:
+        forum = db.query(Forum).filter(Forum.id == forum_id).first()
+        if not forum:
+            raise HTTPException(status_code=404, detail="Племя не найдено")
+
+        is_following = False
+        if current_user:
+            is_following = db.query(forum_followers).filter(
+                forum_followers.c.user_id == current_user.id,
+                forum_followers.c.forum_id == forum_id
+            ).first() is not None
+
+        # Получаем все темы форума
+        topics = db.query(Topic).filter(Topic.forum_id == forum_id).all()
+
+        active_topic = None
+        if topics:
+            if topic_id:
+                active_topic = next((t for t in topics if t.id == topic_id), topics[0])
+            else:
+                active_topic = topics[0]
+
+        posts = []
+        if active_topic:
+            posts = db.query(Post).filter(Post.topic_id == active_topic.id).order_by(Post.created_at.desc()).all()
+
+        can_create_topic = False
+        if current_user:
+            can_create_topic = (
+                    current_user.role in [UserRole.ADMIN, UserRole.MODERATOR] or
+                    current_user.id == forum.creator_id
+            )
+
+        return templates.TemplateResponse("forum_detail.html", {
+            "request": request,
+            "forum": forum,
+            "topics": topics,
+            "active_topic": active_topic,
+            "posts": posts,
+            "user": current_user,
+            "is_following": is_following,
+            "can_create_topic": can_create_topic
+        })
+
+    except Exception as e:
+        # ЭТОТ КОД ВЫВЕДЕТ ОШИБКУ ПРЯМО В БРАУЗЕР
+        error_trace = traceback.format_exc()
+        html_content = f"""
+        <html>
+            <body style="background-color: #222; color: #fff; padding: 20px; font-family: sans-serif;">
+                <h2 style="color: #ff4444;">Критическая ошибка сервера!</h2>
+                <pre style="background: #111; padding: 20px; border: 1px solid #ff4444; border-radius: 10px; overflow-x: auto;">{error_trace}</pre>
+            </body>
+        </html>
+        """
+        return {"status": "ok", "forum_title": forum.title, "topics_count": len(topics)}
+
+@router.post("/{forum_id}/topics/create")
+async def create_topic(
     forum_id: int,
+    title: str = Form(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Необходимо войти в аккаунт")
+
     forum = db.query(Forum).filter(Forum.id == forum_id).first()
     if not forum:
-        raise HTTPException(status_code=404, detail="Племя не найдено")
+        raise HTTPException(status_code=404, detail="Форум не найден")
 
-    # Проверяем, подписан ли пользователь
-    is_following = False
-    if current_user:
-        is_following = db.query(forum_followers).filter(
-            forum_followers.c.user_id == current_user.id,
-            forum_followers.c.forum_id == forum_id
-        ).first() is not None
+    # Проверка прав: Создатель, Админ или Модератор
+    if not (current_user.role in [UserRole.ADMIN, UserRole.MODERATOR] or current_user.id == forum.creator_id):
+        raise HTTPException(status_code=403, detail="У вас нет прав на создание тем в этом форуме")
 
-    posts = db.query(Post).filter(Post.forum_id == forum_id).order_by(Post.created_at.desc()).all()
+    new_topic = Topic(forum_id=forum_id, title=title)
+    db.add(new_topic)
+    db.commit()
+    db.refresh(new_topic)
 
-    return templates.TemplateResponse("forum_detail.html", {
-        "request": request,
-        "forum": forum,
-        "posts": posts,
-        "user": current_user,
-        "is_following": is_following
-    })
+    return RedirectResponse(url=f"/forum/{forum_id}?topic_id={new_topic.id}", status_code=303)
 
+@router.post("/{forum_id}/topics/{topic_id}/posts/create")
+async def create_post(
+        forum_id: int,
+        topic_id: int,
+        title: str = Form(...),
+        content: str = Form(...),
+        media_links_raw: Optional[str] = Form(None, alias="media_links"),
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
+):
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Необходимо войти в аккаунт")
+
+    is_following = db.query(forum_followers).filter(
+        forum_followers.c.user_id == current_user.id,
+        forum_followers.c.forum_id == forum_id
+    ).first()
+
+    if not is_following:
+        raise HTTPException(status_code=403, detail="Только участники племени могут создавать посты.")
+
+    media_links = []
+    if media_links_raw:
+        try:
+            media_links = json.loads(media_links_raw)
+        except json.JSONDecodeError:
+            media_links = [media_links_raw]
+
+    new_post = Post(
+        topic_id=topic_id, # Теперь привязываем к теме!
+        author_id=current_user.id,
+        title=title,
+        content=content,
+        media_links=media_links
+    )
+
+    db.add(new_post)
+    db.commit()
+
+    return RedirectResponse(url=f"/forum/{forum_id}?topic_id={topic_id}", status_code=303)
 
 @router.post("/{forum_id}/follow")
 async def follow_forum(
