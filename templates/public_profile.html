@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ target_user.username }} | Tribe{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-8">
+    <!-- Кнопка назад -->
+    <button onclick="history.back()" class="inline-flex items-center gap-2 text-gray-400 hover:text-blue-400 transition-colors mb-6 font-medium">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Назад
+    </button>
+
+    <div class="bg-gray-800/30 border border-gray-800 rounded-3xl p-8 shadow-2xl">
+        <div class="flex flex-col md:flex-row items-start gap-8">
+
+            <!-- Аватарка -->
+            <div class="w-32 h-32 rounded-full border border-gray-700 overflow-hidden bg-gray-800 shrink-0 shadow-xl flex items-center justify-center">
+                {% if target_user.avatar_url %}
+                    <img src="{{ target_user.avatar_url }}" class="w-full h-full object-cover">
+                {% else %}
+                    <span class="text-4xl font-bold text-white">{{ target_user.username[0]|upper }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Информация -->
+            <div class="flex-1 w-full">
+                <div class="flex flex-wrap items-center gap-3 mb-2">
+                    <h1 class="text-3xl font-bold text-white tracking-tight break-all">{{ target_user.username }}</h1>
+
+                    {% if target_user.role == 'admin' %}
+                        <span class="px-3 py-1 bg-amber-500/10 text-amber-500 text-xs rounded-full border border-amber-500/20 uppercase tracking-widest font-bold">Админ</span>
+                    {% elif target_user.role == 'moderator' %}
+                        <span class="px-3 py-1 bg-purple-500/10 text-purple-500 text-xs rounded-full border border-purple-500/20 uppercase tracking-widest font-bold">Модератор</span>
+                    {% endif %}
+
+                    {% if target_user.is_banned %}
+                        <span class="px-3 py-1 bg-red-500/10 text-red-500 text-xs rounded-full border border-red-500/20 uppercase tracking-widest font-bold">Заблокирован</span>
+                    {% endif %}
+                </div>
+                <p class="text-blue-400 font-medium mb-6">{{ target_user.user_tag }}</p>
+
+                <!-- О себе -->
+                <!-- О себе -->
+                <div class="bg-gray-900/50 border border-gray-800 rounded-2xl p-6 text-left w-full">
+                    <h3 class="text-xs uppercase tracking-widest text-gray-500 mb-4 font-semibold">О себе</h3>
+                    {% if target_user.bio %}
+                        <div class="text-gray-300 text-sm whitespace-pre-wrap break-all leading-relaxed">{{ target_user.bio }}</div>
+                    {% else %}
+                        <div class="text-gray-600 text-sm italic">Пользователь пока ничего не рассказал о себе.</div>
+                    {% endif %}
+                </div>
+
+                <!-- Статистика -->
+                <div class="mt-6 flex flex-wrap gap-4 text-sm text-gray-400">
+                    <div class="flex items-center gap-2 bg-gray-900/50 px-4 py-2 rounded-xl border border-gray-800">
+                        <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        На проекте с {{ target_user.registration_at.strftime('%d.%m.%Y') if target_user.registration_at else 'Неизвестно' }}
+                    </div>
+                    <div class="flex items-center gap-2 bg-gray-900/50 px-4 py-2 rounded-xl border border-gray-800">
+                        <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                        Состоит в {{ target_user.followed_forums|length }} форумах
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

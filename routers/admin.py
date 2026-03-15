@@ -15,12 +15,18 @@ async def admin_required(current_user: User = Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="Доступ запрещен. Только для вождей племени.")
     return current_user
 
+# Зависимость для проверки прав модератора или админа
+async def staff_required(current_user: User = Depends(get_current_user)):
+    if not current_user or current_user.role not in [UserRole.ADMIN, UserRole.MODERATOR]:
+        raise HTTPException(status_code=403, detail="Доступ запрещен. Только для модераторов и вождей.")
+    return current_user
+
 
 @router.get("/", response_class=HTMLResponse)
 async def admin_dashboard(
         request: Request,
         db: Session = Depends(get_db),
-        admin: User = Depends(admin_required)
+        staff: User = Depends(staff_required)
 ):
     # Получаем все форумы и пользователей для единой панели
     forums = db.query(Forum).all()
@@ -28,7 +34,7 @@ async def admin_dashboard(
 
     return templates.TemplateResponse("dashboard.html", {
         "request": request,
-        "user": admin,
+        "user": staff,
         "forums": forums,
         "users": users
     })
@@ -62,12 +68,12 @@ async def change_user_role(
 async def manage_forums(
     request: Request,
     db: Session = Depends(get_db),
-    admin: User = Depends(admin_required)
+    staff: User = Depends(staff_required)
 ):
     forums = db.query(Forum).all()
     return templates.TemplateResponse("admin/forums.html", {
         "request": request,
-        "user": admin,
+        "user": staff,
         "forums": forums
     })
 
@@ -77,10 +83,10 @@ async def admin_create_forum(
     description: str = Form(...),
     category: str = Form(...),
     db: Session = Depends(get_db),
-    admin: User = Depends(admin_required)
+    staff: User = Depends(staff_required)
 ):
-    # ДОБАВЛЕНО: creator_id=admin.id
-    new_forum = Forum(title=title, description=description, category=category, creator_id=admin.id)
+    # ДОБАВЛЕНО: creator_id=staff.id
+    new_forum = Forum(title=title, description=description, category=category, creator_id=staff.id)
     db.add(new_forum)
     db.commit()
     return RedirectResponse(url="/admin", status_code=303)
@@ -90,7 +96,7 @@ async def admin_create_forum(
 async def delete_forum(
         forum_id: int,
         db: Session = Depends(get_db),
-        admin: User = Depends(admin_required)
+        staff: User = Depends(staff_required)
 ):
     forum = db.query(Forum).filter(Forum.id == forum_id).first()
     if not forum:
@@ -105,13 +111,13 @@ async def delete_forum(
 async def manage_users(
         request: Request,
         db: Session = Depends(get_db),
-        admin: User = Depends(admin_required)
+        staff: User = Depends(staff_required)
 ):
     users = db.query(User).all()
     return templates.TemplateResponse("admin/users.html", {
         "request": request,
         "users": users,
-        "user": admin
+        "user": staff
     })
 
 
@@ -119,12 +125,13 @@ async def manage_users(
 async def toggle_user_status(
         user_id: int,
         db: Session = Depends(get_db),
-        admin: User = Depends(admin_required)
+        staff: User = Depends(staff_required)
 ):
     user = db.query(User).filter(User.id == user_id).first()
     if user.role == "admin":
         raise HTTPException(status_code=400, detail="Нельзя заблокировать вождя!")
 
-    user.is_active = not user.is_active  # Переключаем статус
+    # ВАЖНО: здесь должно быть is_banned, а не is_active!
+    user.is_banned = not user.is_banned
     db.commit()
-    return {"status": "success", "new_status": user.is_active}
+    return {"status": "success", "new_status": user.is_banned}

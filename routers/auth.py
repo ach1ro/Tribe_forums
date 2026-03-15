@@ -155,10 +155,22 @@ async def login_user(
     if not user or not verify_password(password, user.hashed_password):
         return templates.TemplateResponse("login.html", {"request": request, "error": "Неверная почта или пароль"})
 
-    # 2. Проверка активации (подтверждения почты)
+    if user.is_banned:
+        response = templates.TemplateResponse("login.html", {"request": request,
+                                                             "error": "Ваш аккаунт заблокирован за нарушение правил."})
+        # Принудительно зачищаем куки, если они вдруг остались
+        response.delete_cookie("access_token")
+        response.delete_cookie("refresh_token")
+        return response
+
+    # 2. Проверка активации (подтверждения почты) и бана
     if not user.is_active:
-        return templates.TemplateResponse("verify.html",
-                                          {"request": request, "email": email, "error": "Подтвердите почту"})
+        if user.registration_code:
+            # Если есть код регистрации — просим подтвердить почту
+            return templates.TemplateResponse("verify.html", {"request": request, "email": email, "error": "Подтвердите почту"})
+        else:
+             # Если кода нет, но аккаунт неактивен — это бан
+            return templates.TemplateResponse("login.html",{"request": request, "error": "Ваш аккаунт заблокирован за нарушение правил."})
 
 
     access_token, refresh_token, refresh_expire = create_tokens(user.email)
@@ -216,7 +228,7 @@ async def verify_code(
 
     # 2. Активация аккаунта
     user.is_active = True
-    user.verification_code = None
+    user.registration_code = None
     db.commit()
 
     # 3. Автоматическая авторизация: создание токена

@@ -20,21 +20,30 @@ templates = Jinja2Templates(directory="templates")
 
 
 async def get_current_user(request: Request, db: Session = Depends(get_db)):
-    # 1. Проверяем, есть ли уже email в state (от Middleware)
     email = getattr(request.state, "user_email", None)
 
-    # 2. Если в state пусто (например, для путей '/', которые пропустил Middleware),
-    # тогда достаем из кук вручную (fallback логика)
     if not email:
         token = request.cookies.get("access_token")
         if not token:
             return None
-        email = get_user_from_token(token)  # Это ваша функция из utils.py
+        from database.utils import get_user_from_token
+        email = get_user_from_token(token)
 
     if not email:
         return None
 
-    return db.query(User).filter(User.email == email).first()
+    user = db.query(User).filter(User.email == email).first()
+
+    if user:
+        # 1. Если юзер забанен — моментально превращаем его в "Гостя"
+        if user.is_banned:
+            return None
+
+        # 2. Если почта не подтверждена
+        if not user.is_active:
+            return None
+
+    return user
 
 
 
@@ -104,11 +113,31 @@ async def update_profile(
         raise HTTPException(status_code=400, detail="Тег слишком длинный")
 
     # Валидация описания (Bio)
-    if bio and len(bio) > 200:
-        raise HTTPException(status_code=400, detail="Описание не может превышать 200 символов")
+    # Валидация описания (Bio)
+    if bio:
+        bio = bio.replace('\r\n', '\n')  # Приводим переносы строк к одному символу
+        if len(bio) > 200:
+            raise HTTPException(status_code=400, detail="Описание не может превышать 200 символов")
 
     if username: user.username = username
     if bio: user.bio = bio
 
     db.commit()
     return RedirectResponse(url="/profile", status_code=303)
+
+@router.get("/{user_id}", response_class=HTMLResponse)
+async def public_profile(
+        request: Request,
+        user_id: int,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
+):
+    target_user = db.query(User).filter(User.id == user_id).first()
+    if not target_user:
+        raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+    return templates.TemplateResponse("public_profile.html", {
+        "request": request,
+        "target_user": target_user,
+        "user": current_user
+    })

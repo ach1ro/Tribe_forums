@@ -10,7 +10,15 @@
 
     <!-- Управление форумами -->
     <div class="mb-12">
-        <h2 class="text-2xl font-bold mb-6 text-purple-400">Управление форумами</h2>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <h2 class="text-2xl font-bold text-purple-400">Управление форумами</h2>
+            <div class="relative w-full sm:w-64">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+                <input type="text" id="forumSearch" placeholder="Поиск форумов..." class="w-full pl-10 pr-4 py-2 bg-gray-900 border border-gray-800 rounded-xl text-sm text-white focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-colors">
+            </div>
+        </div>
         <div class="overflow-x-auto bg-gray-900 border border-gray-800 rounded-3xl">
             <table class="w-full text-left border-collapse">
                 <thead>
@@ -23,15 +31,15 @@
                 </thead>
                 <tbody>
                     {% for forum in forums %}
-                    <tr class="border-b border-gray-800 hover:bg-gray-800/30 transition">
+                    <tr class="border-b border-gray-800 hover:bg-gray-800/30 transition forum-row">
                         <td class="p-6 flex items-center gap-4">
                             <img src="{{ forum.avatar_url or '/static/default_forum.png' }}" class="w-10 h-10 rounded-xl object-cover border border-gray-700" alt="Avatar" />
                             <div>
-                                <span class="font-bold text-white block">{{ forum.title }}</span>
-                                <span class="text-xs text-gray-500">{{ forum.description|truncate(30) }}</span>
+                                <span class="font-bold text-white block break-words forum-title">{{ forum.title }}</span>
+                                <span class="text-xs text-gray-500 break-words">{{ forum.description|truncate(30) }}</span>
                             </div>
                         </td>
-                        <td class="p-6 text-blue-400 text-sm font-bold">{{ forum.category }}</td>
+                        <td class="p-6 text-blue-400 text-sm font-bold forum-category">{{ forum.category }}</td>
                         <td class="p-6 text-gray-400">{{ forum.followers|length }}</td>
                         <td class="p-6 text-right">
                             <button onclick="openDeleteModal({{ forum.id }}, '{{ forum.title }}')" class="text-sm px-4 py-2 rounded-xl border border-red-900/50 text-red-500 hover:bg-red-500/10 transition">
@@ -40,10 +48,13 @@
                         </td>
                     </tr>
                     {% else %}
-                    <tr>
+                    <tr id="noForumsRow">
                         <td colspan="4" class="p-6 text-center text-gray-500">Форумов пока нет.</td>
                     </tr>
                     {% endfor %}
+                    <tr id="noForumsMatchRow" class="hidden">
+                        <td colspan="4" class="p-6 text-center text-gray-500">По вашему запросу ничего не найдено.</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -51,7 +62,15 @@
 
     <!-- Управление пользователями -->
     <div>
-        <h2 class="text-2xl font-bold mb-6 text-blue-400">Управление пользователями</h2>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <h2 class="text-2xl font-bold text-blue-400">Управление пользователями</h2>
+            <div class="relative w-full sm:w-64">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+                <input type="text" id="userSearch" placeholder="Поиск пользователей..." class="w-full pl-10 pr-4 py-2 bg-gray-900 border border-gray-800 rounded-xl text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors">
+            </div>
+        </div>
         <div class="overflow-x-auto bg-gray-900 border border-gray-800 rounded-3xl">
             <table class="w-full text-left border-collapse">
                 <thead>
@@ -65,34 +84,42 @@
                 </thead>
                 <tbody>
                     {% for u in users %}
-                    <tr class="border-b border-gray-800 hover:bg-gray-800/30 transition">
-                        <td class="p-6 flex items-center gap-3">
-                            {% if u.avatar_url %}
-                                <img src="{{ u.avatar_url }}" class="w-8 h-8 rounded-full object-cover border border-gray-700" alt="Avatar" />
-                            {% else %}
-                                <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-xs font-bold text-white">
-                                    {{ u.username[0]|upper }}
-                                </div>
-                            {% endif %}
-                            <div>
-                                <span class="font-medium text-white block">{{ u.username }}</span>
-                                <span class="text-xs text-gray-500">{{ u.user_tag }}</span>
-                            </div>
-                        </td>
-                        <td class="p-6 text-gray-400 text-sm">{{ u.email }}</td>
+                    <tr class="border-b border-gray-800 hover:bg-gray-800/30 transition user-row">
                         <td class="p-6">
-                            {% if u.id != user.id %}
+                            <a href="/profile/{{ u.id }}" class="flex items-center gap-3 group w-fit">
+                                {% if u.avatar_url %}
+                                    <img src="{{ u.avatar_url }}" class="w-8 h-8 rounded-full object-cover border border-gray-700 group-hover:border-blue-500 transition-colors" alt="Avatar" />
+                                {% else %}
+                                    <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-xs font-bold text-white group-hover:ring-2 ring-blue-500 transition-all">
+                                        {{ u.username[0]|upper }}
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <span class="font-medium text-white block group-hover:text-blue-400 transition-colors user-name">{{ u.username }}</span>
+                                    <span class="text-xs text-gray-500 user-tag">{{ u.user_tag }}</span>
+                                </div>
+                            </a>
+                        </td>
+                        <td class="p-6 text-gray-400 text-sm user-email">{{ u.email }}</td>
+                        <td class="p-6">
+                            {% if user.role == 'admin' and u.id != user.id %}
                             <select onchange="changeUserRole({{ u.id }}, this.value)" class="bg-gray-800 border border-gray-700 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 outline-none">
                                 <option value="user" {{ 'selected' if u.role == 'user' else '' }}>Пользователь</option>
                                 <option value="moderator" {{ 'selected' if u.role == 'moderator' else '' }}>Модератор</option>
                                 <option value="admin" {{ 'selected' if u.role == 'admin' else '' }}>Админ</option>
                             </select>
                             {% else %}
-                            <span class="px-3 py-1 bg-amber-500/10 text-amber-500 text-xs font-bold rounded-full border border-amber-500/20">Вы (Админ)</span>
+                                {% if u.id == user.id %}
+                                    <span class="px-3 py-1 bg-amber-500/10 text-amber-500 text-xs font-bold rounded-full border border-amber-500/20">Вы ({{ 'Админ' if u.role == 'admin' else 'Модератор' }})</span>
+                                {% else %}
+                                    <span class="text-gray-400 text-sm font-bold">
+                                        {{ 'Админ' if u.role == 'admin' else 'Модератор' if u.role == 'moderator' else 'Пользователь' }}
+                                    </span>
+                                {% endif %}
                             {% endif %}
                         </td>
                         <td class="p-6">
-                            {% if u.is_active %}
+                            {% if not u.is_banned %}
                                 <span class="px-3 py-1 bg-green-500/10 text-green-500 text-xs font-bold rounded-full border border-green-500/20">Активен</span>
                             {% else %}
                                 <span class="px-3 py-1 bg-red-500/10 text-red-500 text-xs font-bold rounded-full border border-red-500/20">Заблокирован</span>
@@ -100,13 +127,22 @@
                         </td>
                         <td class="p-6 text-right">
                             {% if u.id != user.id %}
-                            <button onclick="toggleUserStatus({{ u.id }})" class="text-sm px-4 py-2 rounded-xl border {% if u.is_active %}border-red-900/50 text-red-500 hover:bg-red-500/10{% else %}border-green-900/50 text-green-500 hover:bg-green-500/10{% endif %} transition">
-                                {{ "Заблокировать" if u.is_active else "Разблокировать" }}
-                            </button>
+                                {% if not (user.role == 'moderator' and u.role == 'admin') %}
+                                <button onclick="toggleUserStatus({{ u.id }})" class="text-sm px-4 py-2 rounded-xl border {% if not u.is_banned %}border-red-900/50 text-red-500 hover:bg-red-500/10{% else %}border-green-900/50 text-green-500 hover:bg-green-500/10{% endif %} transition">
+                                    {{ "Разблокировать" if u.is_banned else "Заблокировать" }}
+                                </button>
+                                {% endif %}
                             {% endif %}
                         </td>
                     </tr>
+                    {% else %}
+                    <tr id="noUsersRow">
+                        <td colspan="5" class="p-6 text-center text-gray-500">Пользователей пока нет.</td>
+                    </tr>
                     {% endfor %}
+                    <tr id="noUsersMatchRow" class="hidden">
+                        <td colspan="5" class="p-6 text-center text-gray-500">По вашему запросу ничего не найдено.</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -125,6 +161,5 @@
         </div>
     </div>
 </div>
-
 <script src="/static/js/admin_dashboard.js"></script>
 {% endblock %}

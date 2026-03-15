@@ -1,0 +1,124 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ post.title }} | Tribe{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-8">
+    <!-- Кнопка назад -->
+    <a href="/forum/{{ forum.id }}?topic_id={{ post.topic_id }}" class="inline-flex items-center gap-2 text-gray-400 hover:text-blue-400 transition-colors mb-6 font-medium">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Назад к теме
+    </a>
+
+    <!-- Сам пост -->
+    <div class="bg-gray-800/40 border border-gray-700 rounded-3xl p-8 mb-8">
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-4">
+                <img src="{{ post.author.avatar_url or '/static/default_avatar.png' }}" class="w-12 h-12 rounded-full border border-gray-700 object-cover">
+                <div>
+                    <p class="text-white font-bold text-lg">{{ post.author.username }}</p>
+                    <p class="text-gray-500 text-xs uppercase tracking-widest font-medium">{{ post.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+                </div>
+            </div>
+            {% if user and (user.role in ['admin', 'moderator'] or user.id == post.author_id) %}
+            <form action="/forum/posts/{{ post.id }}/delete" method="POST" onsubmit="return confirm('Удалить этот пост?')">
+                <button class="text-gray-600 hover:text-red-500 transition-colors p-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+        <h1 class="text-3xl font-bold text-white mb-6 leading-tight break-words">{{ post.title }}</h1>
+        
+        <div class="text-gray-300 text-base mb-8 leading-relaxed break-words space-y-4">
+            {% for line in post.content.replace('\r', '').split('\n') %}
+            <p>{{ line }}</p>
+            {% endfor %}
+        </div>
+
+        {% if post.media_links and post.media_links|length > 0 %}
+        <div class="rounded-2xl overflow-hidden border border-gray-700 mb-6">
+            <img src="{{ post.media_links[0] }}" class="w-full object-cover">
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Секция комментариев -->
+    <div class="bg-gray-900/50 border border-gray-800 rounded-3xl p-8">
+        <h3 class="text-xl font-bold text-white mb-6 flex items-center gap-3">
+            <svg class="h-6 w-6 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+            Комментарии ({{ post.comments|length }})
+        </h3>
+
+        <!-- Форма добавления комментария -->
+        {% if user %}
+        <form action="/forum/posts/{{ post.id }}/comments/create" method="POST" class="mb-10 flex gap-4">
+            <img src="{{ user.avatar_url or '/static/default_avatar.png' }}" class="w-10 h-10 rounded-full border border-gray-700 object-cover shrink-0 mt-1">
+            <div class="flex-1">
+                <div class="relative mb-3">
+                    <textarea id="comment-textarea" name="content" required rows="3" maxlength="4000" placeholder="Написать комментарий..."
+                              class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-5 py-3 pb-8 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all resize-none overflow-hidden min-h-[100px] custom-scrollbar"></textarea>
+                    <div id="comment-counter" class="absolute bottom-3 right-4 text-xs font-medium text-gray-500 transition-colors">
+                        0 / 4000
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold transition-all">
+                        Опубликовать
+                    </button>
+                </div>
+            </div>
+        </form>
+        {% else %}
+        <div class="mb-10 p-4 bg-blue-900/10 border border-blue-500/20 rounded-2xl text-center">
+            <p class="text-blue-400 text-sm"><a href="/auth/login" class="font-bold hover:underline">Войдите</a>, чтобы оставить комментарий.</p>
+        </div>
+        {% endif %}
+
+        <!-- Список комментариев -->
+        <div class="space-y-6">
+            {% for comment in post.comments %}
+            <div class="flex gap-4 group">
+                <a href="/profile/{{ comment.author.id }}" class="shrink-0">
+                    <img src="{{ comment.author.avatar_url or '/static/default_avatar.png' }}" class="w-10 h-10 rounded-full border border-gray-700 object-cover hover:border-blue-500 transition-colors">
+                </a>
+                <div class="flex-1 bg-gray-800/40 border border-gray-700/50 rounded-2xl p-4 relative">
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <a href="/profile/{{ comment.author.id }}" class="text-white font-bold text-sm mr-2 hover:text-blue-400 transition-colors">{{ comment.author.username }}</a>
+                            <span class="text-gray-500 text-[10px] uppercase tracking-widest">{{ comment.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                        </div>
+
+                        <!-- Кнопка удаления комментария -->
+                        {% if user and (user.role in ['admin', 'moderator'] or user.id == comment.author_id) %}
+                        <form action="/forum/comments/{{ comment.id }}/delete" method="POST" class="opacity-0 group-hover:opacity-100 transition-opacity" onsubmit="return confirm('Удалить комментарий?')">
+                            <button type="submit" class="text-gray-500 hover:text-red-500 transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    <p class="text-gray-300 text-sm break-words whitespace-pre-wrap">{{ comment.content }}</p>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-gray-500 text-center text-sm py-4">Пока нет комментариев.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+<script src="/static/js/forum_actions.js"></script>
+<style>
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #374151; border-radius: 10px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #4B5563; }
+</style>
+{% endblock %}

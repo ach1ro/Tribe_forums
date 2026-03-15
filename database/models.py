@@ -25,6 +25,7 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
     is_active = Column(Boolean, default=False)
+    is_banned = Column(Boolean, default=False)
     registration_code = Column(String, nullable=True)
     registration_at = Column(DateTime, nullable=True)
     reset_password_code = Column(String, nullable=True)

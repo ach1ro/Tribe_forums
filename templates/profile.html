@@ -58,14 +58,23 @@
 
             <div>
                 <label class="block text-xs uppercase tracking-widest text-gray-500 mb-2 ml-1">О себе</label>
-                <textarea name="bio" rows="3" maxlength="200" class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition resize-none">{{ user.bio or '' }}</textarea>
+                <textarea id="bio-textarea" name="bio" rows="3" maxlength="200" oninput="this.style.height = ''; this.style.height = this.scrollHeight + 'px'" class="w-full p-4 bg-gray-800 border border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition resize-none overflow-hidden min-h-[100px]">{{ user.bio or '' }}</textarea>
             </div>
-
             <button type="submit" class="w-full py-4 bg-blue-600 hover:bg-blue-700 rounded-2xl font-bold text-lg transition shadow-lg shadow-blue-900/20">
                 Сохранить изменения
             </button>
         </form>
     </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const bioTextarea = document.getElementById('bio-textarea');
+            if (bioTextarea) {
+                // Принудительно пересчитываем высоту при загрузке страницы
+                bioTextarea.style.height = 'auto'; // Сбрасываем высоту
+                bioTextarea.style.height = bioTextarea.scrollHeight + 'px'; // Устанавливаем по контенту
+            }
+        });
+    </script>
     <script src="/static/js/form_validation.js"></script>
 </body>
 </html>

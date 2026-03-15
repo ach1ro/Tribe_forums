@@ -13,12 +13,18 @@
 
             <div class="flex-1 text-center md:text-left">
                 <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 mb-3">
-                    <h1 class="text-4xl font-bold text-white tracking-tight">{{ forum.title }}</h1>
+                    <h1 class="text-4xl font-bold text-white tracking-tight break-all line-clamp-2">{{ forum.title }}</h1>
                     <span class="px-3 py-1 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold rounded-full uppercase">
                         {{ forum.category }}
                     </span>
                 </div>
-                <p class="text-gray-400 text-lg max-w-2xl leading-relaxed">{{ forum.description }}</p>
+                <p class="text-gray-400 text-lg max-w-2xl leading-relaxed break-words">{{ forum.description }}</p>
+
+                {% if user and (user.id == forum.creator_id or user.role in ['admin', 'moderator']) %}
+                <button onclick="document.getElementById('editForumModal').classList.remove('hidden')" class="mt-4 px-5 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white text-sm font-bold rounded-xl transition-all">
+                    Редактировать форум
+                </button>
+                {% endif %}
             </div>
 
             <div class="w-full md:w-auto" id="follow-section">
@@ -57,16 +63,21 @@
                 {% if is_following %}
                 <div class="bg-gray-800/50 border border-gray-700 rounded-2xl p-6">
                     <h3 class="text-white font-bold mb-4">Написать в тему: <span class="text-blue-400">{{ active_topic.title }}</span></h3>
-                    <form action="/forum/{{ forum.id }}/topics/{{ active_topic.id }}/posts/create" method="POST" class="space-y-4">
-                        <input type="text" name="title" placeholder="Заголовок обсуждения" required
+                    <form action="/forum/{{ forum.id }}/topics/{{ active_topic.id }}/posts/create" method="POST" enctype="multipart/form-data" class="space-y-4">
+                        <input type="text" name="title" placeholder="Заголовок обсуждения" required maxlength="100"
                                class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
 
-                        <textarea name="content" placeholder="О чем вы думаете?" rows="4" required
-                                  class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all resize-none"></textarea>
+                        <div class="relative">
+                            <textarea id="post-textarea" name="content" placeholder="О чем вы думаете?" rows="4" required maxlength="4000"
+                                      class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 pb-8 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all resize-none overflow-hidden min-h-[100px]"></textarea>
+                            <div id="post-counter" class="absolute bottom-3 right-4 text-xs font-medium text-gray-500 transition-colors">
+                                0 / 4000
+                            </div>
+                        </div>
 
                         <div class="flex items-center justify-between gap-4">
-                            <input type="text" name="media_url" placeholder="Ссылка на изображение (опционально)"
-                                   class="flex-1 bg-transparent text-sm text-gray-500 focus:outline-none border-b border-gray-800 focus:border-blue-500 pb-1 transition-colors">
+                            <input type="file" name="image" accept="image/*"
+                                   class="flex-1 text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-gray-800 file:text-gray-300 hover:file:bg-gray-700 transition-all cursor-pointer">
                             <button type="submit" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold transition-all">
                                 Опубликовать
                             </button>
@@ -75,7 +86,7 @@
                 </div>
                 {% else %}
                 <div class="bg-blue-900/10 border border-blue-500/20 rounded-2xl p-6 text-center">
-                    <p class="text-blue-400 text-sm font-medium">Только участники племени могут создавать посты в темах.</p>
+                    <p class="text-blue-400 text-sm font-medium">Только участники форума могут создавать посты в темах.</p>
                 </div>
                 {% endif %}
 
@@ -83,13 +94,13 @@
                 {% for post in posts %}
                 <div class="bg-gray-800/40 border border-gray-700 rounded-2xl p-6 hover:border-gray-600 transition-all">
                     <div class="flex items-center justify-between mb-5">
-                        <div class="flex items-center gap-3">
-                            <img src="{{ post.author.avatar_url or '/static/default_avatar.png' }}" class="w-10 h-10 rounded-full border border-gray-700">
+                        <a href="/profile/{{ post.author.id }}" class="flex items-center gap-3 group w-fit">
+                            <img src="{{ post.author.avatar_url or '/static/default_avatar.png' }}" class="w-10 h-10 rounded-full border border-gray-700 object-cover group-hover:border-blue-500 transition-colors">
                             <div>
-                                <p class="text-white text-sm font-bold">{{ post.author.username }}</p>
+                                <p class="text-white text-sm font-bold group-hover:text-blue-400 transition-colors">{{ post.author.username }}</p>
                                 <p class="text-gray-500 text-[10px] uppercase tracking-widest font-medium">{{ post.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
                             </div>
-                        </div>
+                        </a>
 
                         {% if user and (user.role in ['admin', 'moderator'] or user.id == post.author_id) %}
                         <form action="/forum/posts/{{ post.id }}/delete" method="POST" onsubmit="return confirm('Удалить этот пост?')">
@@ -102,12 +113,16 @@
                         {% endif %}
                     </div>
 
-                    <h2 class="text-xl font-bold text-white mb-3 leading-tight">{{ post.title }}</h2>
-                    <p class="text-gray-400 text-sm mb-5 leading-relaxed">{{ post.content }}</p>
+                    <h2 class="text-xl font-bold text-white mb-3 leading-tight break-words">{{ post.title }}</h2>
+                    <div class="text-gray-400 text-sm mb-5 leading-relaxed break-words">
+                        {% for line in post.content.replace('\r', '').split('\n') %}
+                        <p class="indent-6 min-h-[1.25rem]">{{ line }}</p>
+                        {% endfor %}
+                    </div>
 
-                    {% if post.media_url %}
+                    {% if post.media_links and post.media_links|length > 0 %}
                     <div class="rounded-xl overflow-hidden border border-gray-700 mb-5">
-                        <img src="{{ post.media_url }}" class="w-full max-h-[500px] object-cover">
+                        <img src="{{ post.media_links[0] }}" class="w-full max-h-[500px] object-cover">
                     </div>
                     {% endif %}
 
@@ -149,10 +164,23 @@
 
                 <div class="space-y-2 mb-6 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
                     {% for topic in topics %}
-                    <a href="/forum/{{ forum.id }}?topic_id={{ topic.id }}"
-                       class="block p-3 rounded-xl border transition-all {% if active_topic and active_topic.id == topic.id %}bg-blue-600/20 border-blue-500/50 text-blue-400 font-bold{% else %}bg-gray-900/50 border-gray-800 text-gray-400 hover:border-gray-600 hover:text-white{% endif %}">
-                        {{ topic.title }}
-                    </a>
+                    <div class="relative group flex items-center">
+                        <a href="/forum/{{ forum.id }}?topic_id={{ topic.id }}"
+                           class="flex-1 block p-3 rounded-xl border transition-all break-words {% if active_topic and active_topic.id == topic.id %}bg-blue-600/20 border-blue-500/50 text-blue-400 font-bold{% else %}bg-gray-900/50 border-gray-800 text-gray-400 hover:border-gray-600 hover:text-white{% endif %}">
+                            {{ topic.title }}
+                        </a>
+
+                        <!-- Кнопка удаления темы -->
+                        {% if user and (user.id == forum.creator_id or user.role in ['admin', 'moderator']) %}
+                        <form action="/forum/topics/{{ topic.id }}/delete" method="POST" class="absolute right-2 opacity-0 group-hover:opacity-100 transition-opacity" onsubmit="return confirm('Удалить тему и все её посты?')">
+                            <button type="submit" class="p-2 text-gray-500 hover:text-red-500 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors" title="Удалить тему">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
                     {% else %}
                     <p class="text-xs text-gray-500 text-center py-2">Тем пока нет</p>
                     {% endfor %}
@@ -175,6 +203,37 @@
 
     </div>
 </div>
+
+<!-- Модальное окно редактирования форума -->
+{% if user and (user.id == forum.creator_id or user.role in ['admin', 'moderator']) %}
+<div id="editForumModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+    <div class="bg-gray-900 border border-gray-800 p-8 rounded-3xl max-w-md w-full shadow-2xl">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold text-white">Редактировать племя</h3>
+            <button onclick="document.getElementById('editForumModal').classList.add('hidden')" class="text-gray-500 hover:text-white text-2xl leading-none">&times;</button>
+        </div>
+        <form action="/forum/{{ forum.id }}/edit" method="POST" enctype="multipart/form-data" class="space-y-4">
+            <div>
+                <label class="block text-xs uppercase text-gray-500 mb-2">Название</label>
+                <input type="text" name="title" maxlength="50" value="{{ forum.title }}" required class="w-full p-3 bg-gray-800 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs uppercase text-gray-500 mb-2">Категория</label>
+                <input type="text" name="category" maxlength="30" value="{{ forum.category }}" required class="w-full p-3 bg-gray-800 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs uppercase text-gray-500 mb-2">Описание</label>
+                <textarea name="description" required rows="3" maxlength="255" class="w-full p-3 bg-gray-800 border border-gray-700 rounded-xl text-white focus:ring-2 focus:ring-blue-500 outline-none resize-none">{{ forum.description }}</textarea>
+            </div>
+            <div>
+                <label class="block text-xs uppercase text-gray-500 mb-2">Новая аватарка (опционально)</label>
+                <input type="file" name="avatar" accept="image/*" class="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700">
+            </div>
+            <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition">Сохранить</button>
+        </form>
+    </div>
+</div>
+{% endif %}
 <script src="/static/js/forum_actions.js"></script>
 <style>
     /* Стили для скроллбара в списке тем */

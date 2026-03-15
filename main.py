@@ -14,6 +14,8 @@ from routers.users import get_current_user
 from routers import admin
 import traceback
 from fastapi.responses import PlainTextResponse
+from typing import Optional
+from sqlalchemy import or_
 
 Base.metadata.create_all(bind=engine)
 
@@ -28,10 +30,42 @@ templates = Jinja2Templates(directory="templates")
 
 
 @app.get("/", response_class=HTMLResponse)
-async def read_root(request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    forums = db.query(Forum).all()
-    # Всё! FastAPI сам проверит куки, найдет юзера в базе и положит в переменную user
-    return templates.TemplateResponse("index.html", {"request": request, "user": user, "forums": forums})
+async def read_root(
+        request: Request,
+        q: Optional[str] = None,  # Параметр для строки поиска
+        category: Optional[str] = None,  # Параметр для фильтра по категории
+        db: Session = Depends(get_db),
+        user: User = Depends(get_current_user)
+):
+    # Начинаем собирать запрос к БД
+    query = db.query(Forum)
+
+    # Если есть поисковой запрос, ищем по названию, описанию или категории
+    if q:
+        search_term = f"%{q}%"
+        query = query.filter(
+            or_(
+                Forum.title.ilike(search_term),
+                Forum.description.ilike(search_term),
+                Forum.category.ilike(search_term)
+            )
+        )
+
+    # Если выбрана конкретная категория, фильтруем по ней
+    if category:
+        query = query.filter(Forum.category == category)
+
+    # Выполняем запрос
+    forums = query.all()
+
+    # Передаем q и active_category в шаблон, чтобы сохранить их состояние в UI
+    return templates.TemplateResponse("index.html", {
+        "request": request,
+        "user": user,
+        "forums": forums,
+        "q": q or "",
+        "active_category": category
+    })
 
 
 # main.py
