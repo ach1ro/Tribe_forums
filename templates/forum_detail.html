@@ -49,10 +49,8 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-
-        <!-- ЛЕВАЯ КОЛОНКА: Посты -->
-        <div class="lg:col-span-2 space-y-6">
+    <div class="flex flex-col lg:grid lg:grid-cols-3 gap-8">
+        <div class="order-2 lg:order-1 lg:col-span-2 space-y-6">
 
             {% if not topics %}
                 <div class="bg-gray-800/40 border border-gray-700 rounded-2xl p-10 text-center">
@@ -142,7 +140,7 @@
         </div>
 
         <!-- ПРАВАЯ КОЛОНКА: Статистика и Темы -->
-        <div class="space-y-6">
+        <div class="order-1 lg:order-2 space-y-6">
             <!-- Статистика -->
             <div class="bg-gray-800/50 border border-gray-700 rounded-2xl p-6">
                 <h4 class="text-white font-bold mb-4 uppercase text-xs tracking-widest text-gray-400">О форуме</h4>

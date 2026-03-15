@@ -19,8 +19,8 @@
                 <input type="text" id="forumSearch" placeholder="Поиск форумов..." class="w-full pl-10 pr-4 py-2 bg-gray-900 border border-gray-800 rounded-xl text-sm text-white focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-colors">
             </div>
         </div>
-        <div class="overflow-x-auto bg-gray-900 border border-gray-800 rounded-3xl">
-            <table class="w-full text-left border-collapse">
+        <div class="overflow-x-auto bg-gray-900 border border-gray-800 rounded-2xl sm:rounded-3xl">
+            <table class="w-full min-w-[700px] text-left border-collapse">
                 <thead>
                     <tr class="border-b border-gray-800 text-gray-500 text-xs uppercase tracking-widest">
                         <th class="p-6">Форум</th>
@@ -71,8 +71,8 @@
                 <input type="text" id="userSearch" placeholder="Поиск пользователей..." class="w-full pl-10 pr-4 py-2 bg-gray-900 border border-gray-800 rounded-xl text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors">
             </div>
         </div>
-        <div class="overflow-x-auto bg-gray-900 border border-gray-800 rounded-3xl">
-            <table class="w-full text-left border-collapse">
+        <div class="overflow-x-auto bg-gray-900 border border-gray-800 rounded-2xl sm:rounded-3xl">
+            <table class="w-full min-w-[800px] text-left border-collapse">
                 <thead>
                     <tr class="border-b border-gray-800 text-gray-500 text-xs uppercase tracking-widest">
                         <th class="p-6">Пользователь</th>
@@ -110,7 +110,7 @@
                             </select>
                             {% else %}
                                 {% if u.id == user.id %}
-                                    <span class="px-3 py-1 bg-amber-500/10 text-amber-500 text-xs font-bold rounded-full border border-amber-500/20">Вы ({{ 'Админ' if u.role == 'admin' else 'Модератор' }})</span>
+                                    <span class="whitespace-nowrap px-3 py-1 bg-amber-500/10 text-amber-500 text-xs font-bold rounded-full border border-amber-500/20">Вы ({{ 'Админ' if u.role == 'admin' else 'Модератор' }})</span>
                                 {% else %}
                                     <span class="text-gray-400 text-sm font-bold">
                                         {{ 'Админ' if u.role == 'admin' else 'Модератор' if u.role == 'moderator' else 'Пользователь' }}
