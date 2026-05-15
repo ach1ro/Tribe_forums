@@ -1,0 +1,53 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto py-10 px-4">
+    <h1 class="text-3xl font-bold mb-8">Участники Tribe</h1>
+
+    <div class="overflow-x-auto bg-gray-900 border border-gray-800 rounded-3xl">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="border-b border-gray-800 text-gray-500 text-xs uppercase tracking-widest">
+                    <th class="p-6">Пользователь</th>
+                    <th class="p-6">Email</th>
+                    <th class="p-6">Статус</th>
+                    <th class="p-6">Действие</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr class="border-b border-gray-800 hover:bg-gray-800/30 transition">
+                    <td class="p-6 flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-xs font-bold">
+                            {{ u.username[0] }}
+                        </div>
+                        <span class="font-medium">{{ u.username }}</span>
+                    </td>
+                    <td class="p-6 text-gray-400">{{ u.email }}</td>
+                    <td class="p-6">
+                        {% if u.is_active %}
+                            <span class="text-green-500 text-xs font-bold">Активен</span>
+                        {% else %}
+                            <span class="text-red-500 text-xs font-bold">Заблокирован</span>
+                        {% endif %}
+                    </td>
+                    <td class="p-6">
+                        {% if u.role != 'admin' %}
+                        <button onclick="toggleUser({{ u.id }})" class="text-sm px-4 py-2 rounded-xl border border-gray-700 hover:bg-red-500/10 hover:text-red-500 transition">
+                            {{ "Заблокировать" if u.is_active else "Разблокировать" }}
+                        </button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+async def toggleUser(userId) {
+    const res = await fetch(`/admin/users/${userId}/toggle-status`, { method: 'POST' });
+    if (res.ok) window.location.reload();
+}
+</script>
+{% endblock %}

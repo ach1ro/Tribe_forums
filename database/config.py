@@ -17,7 +17,6 @@ load_dotenv(dotenv_path=env_path)
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 if not DATABASE_URL:
-    # Выведем путь, по которому мы искали файл, чтобы ты мог проверить
     raise ValueError(f"Критическая ошибка: DATABASE_URL не найдена! \nИскал файл .env по пути: {env_path}")
 
 engine = create_engine(DATABASE_URL)

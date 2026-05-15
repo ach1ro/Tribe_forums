@@ -67,9 +67,6 @@ async def read_root(
         "active_category": category
     })
 
-
-# main.py
-
 @app.middleware("http")
 async def auth_middleware(request: Request, call_next):
     path = request.url.path
@@ -105,22 +102,3 @@ async def auth_middleware(request: Request, call_next):
         if refresh_token:
             return RedirectResponse(url=f"/auth/refresh?redirect={path}")
         return RedirectResponse(url="/auth/login")
-
-
-@app.middleware("http")
-async def catch_all_exceptions_middleware(request: Request, call_next):
-    try:
-        # Пытаемся обработать запрос как обычно
-        return await call_next(request)
-    except Exception as e:
-        # ЕСЛИ ГДЕ-ТО ПРОИЗОШЛА ОШИБКА - ПЕЧАТАЕМ ЕЁ В КОНСОЛЬ
-        print("\n" + "🚨" * 20)
-        print(f"🔥 ПРОИЗОШЛА ОШИБКА ПРИ ЗАПРОСЕ: {request.url}")
-        print("🚨" * 20)
-
-        traceback.print_exc()  # Выведет весь путь ошибки (Traceback) в консоль PyCharm
-
-        print("🚨" * 20 + "\n")
-
-        # Возвращаем простой текст в браузер, чтобы было понятно, что перехватчик сработал
-        return PlainTextResponse(f"Критическая ошибка сервера: {str(e)}", status_code=500)

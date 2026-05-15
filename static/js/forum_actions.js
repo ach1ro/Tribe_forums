@@ -1,8 +1,3 @@
-/**
- * Функция для вступления или выхода из племени
- * @param {number} forumId - ID форума
- * @param {string} action - 'follow' или 'unfollow'
- */
 async function toggleFollow(forumId, action) {
     // Находим кнопку, чтобы временно отключить её (защита от спам-кликов)
     const btn = event.currentTarget;
@@ -41,7 +36,7 @@ async function toggleFollow(forumId, action) {
     }
 }
 
-// --- Логика авто-расширения и счетчика для постов на форуме ---
+// Логика авто-расширения и счетчика для постов на форуме
 document.addEventListener('DOMContentLoaded', () => {
     const postTextarea = document.getElementById('post-textarea');
     const postCounter = document.getElementById('post-counter');

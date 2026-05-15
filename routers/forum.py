@@ -11,10 +11,9 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 import json
 
-# Импорты из вашего проекта
 from database.config import get_db
 from database.models import User, Forum, Post, forum_followers, UserRole, Topic, Comment
-# Импортируем зависимость получения текущего пользователя из вашего users.py
+from database.utils import process_and_save_image, delete_file_from_disk
 from .users import get_current_user
 
 router = APIRouter(prefix="/forum", tags=["forum"])
@@ -22,11 +21,11 @@ templates = Jinja2Templates(directory="templates")
 
 
 def check_moderator_rights(user: User, resource_author_id: int):
-    """
-    Разрешает удаление, если пользователь:
-    1. Админ или Модератор (глобально)
-    2. Автор контента
-    """
+
+    # Разрешает удаление, если пользователь:
+    # 1. Админ или Модератор (глобально)
+    # 2. Автор контента
+
     if user.role in [UserRole.ADMIN, UserRole.MODERATOR]:
         return True
     if user.id == resource_author_id:
@@ -56,6 +55,10 @@ async def delete_post(
     forum_id = post.topic.forum_id
     topic_id = post.topic_id
 
+    if post and post.media_links:
+        for link in post.media_links:
+            delete_file_from_disk(link)
+
     db.delete(post)
     db.commit()
 
@@ -83,13 +86,7 @@ async def create_forum_user(
 
     avatar_url = None
     if avatar and avatar.filename:
-        ext = avatar.filename.split(".")[-1]
-        unique_filename = f"{uuid.uuid4()}.{ext}"
-        os.makedirs("static/forums", exist_ok=True)
-        file_path = f"static/forums/{unique_filename}"
-        with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(avatar.file, buffer)
-        avatar_url = f"/{file_path}"
+        avatar_url = await process_and_save_image(avatar, "static/forums")
 
     new_forum = Forum(
         title=title,
@@ -139,13 +136,10 @@ async def edit_forum(
     forum.category = category
 
     if avatar and avatar.filename:
-        ext = avatar.filename.split(".")[-1]
-        unique_filename = f"{uuid.uuid4()}.{ext}"
-        os.makedirs("static/forums", exist_ok=True)
-        file_path = f"static/forums/{unique_filename}"
-        with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(avatar.file, buffer)
-        forum.avatar_url = f"/{file_path}"
+        if forum.avatar_url:
+            delete_file_from_disk(forum.avatar_url)
+        forum.avatar_url = await process_and_save_image(avatar, "static/forums")
+
 
     db.commit()
     return RedirectResponse(url=f"/forum/{forum.id}", status_code=303)
@@ -267,16 +261,12 @@ async def create_post(
 
     media_links = []
     if image and image.filename:
-        ext = image.filename.split(".")[-1]
-        unique_filename = f"{uuid.uuid4()}.{ext}"
-        os.makedirs("static/posts", exist_ok=True)
-        file_path = f"static/posts/{unique_filename}"
-        with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(image.file, buffer)
-        media_links.append(f"/{file_path}")
+        image_url = await process_and_save_image(image, "static/posts")
+        if image_url:
+            media_links.append(image_url)
 
     new_post = Post(
-        topic_id=topic_id, # Теперь привязываем к теме!
+        topic_id=topic_id,
         author_id=current_user.id,
         title=title,
         content=content,
@@ -393,7 +383,6 @@ async def create_comment(
         raise HTTPException(status_code=401, detail="Не авторизован")
 
     content = content.replace('\r\n', '\n')
-    # ДОБАВЛЕНО: Ограничение длины комментария на сервере
     if len(content) > 4000:
         content = content[:4000]  # Обрезаем до 4000 символов (или можешь выкидывать ошибку)
 

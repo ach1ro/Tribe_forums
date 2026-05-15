@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Request, Form, Depends
+from fastapi import APIRouter, Request, Form, Depends, BackgroundTasks
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
@@ -61,6 +61,7 @@ async def register_page(request: Request):
 @router.post("/register")
 async def register_user(
         request: Request,
+        background_tasks: BackgroundTasks,
         username: str = Form(...),
         user_tag: str = Form(...),
         email: str = Form(...),
@@ -109,12 +110,7 @@ async def register_user(
         db.commit()
 
         # 6. Отправка письма
-        email_sent = send_verification_email(email, code)
-        if not email_sent:
-            return templates.TemplateResponse("register.html", {
-                "request": request, "error": "Не удалось отправить письмо. Проверьте email.",
-                "email": email, "username": username, "user_tag": user_tag
-            })
+        background_tasks.add_task(send_verification_email, email, code)
 
         user_tag = user_tag.strip().replace(" ", "")
 
@@ -137,10 +133,6 @@ async def register_user(
     except Exception as e:
         print(f"ПРОИЗОШЛА ОШИБКА: {e}")
         return HTMLResponse(content=f"Ошибка сервера: {e}", status_code=500)
-
-
-
-
 
 @router.post("/login")
 async def login_user(
@@ -254,28 +246,18 @@ async def verify_code(
 @router.post("/resend")
 async def resend_code(
         request: Request,
+        background_tasks: BackgroundTasks, # <--- Добавляем
         email: str = Form(None),
         db: Session = Depends(get_db)
 ):
-    if not email or email.strip() == "":
-        return JSONResponse(
-            status_code=400,
-            content={"error": "Введите Email перед отправкой кода"}
-        )
-
-    user = db.query(User).filter(User.email == email).first()
-
-    if not user:
-        return templates.TemplateResponse("verify.html",
-                                          {"request": request, "email": email, "error": "Пользователь не найден"})
-
+    # ...
     # Генерируем новый код
     new_code = str(random.randint(100000, 999999))
     user.registration_code = new_code
     db.commit()
 
-    # Отправка письма
-    send_verification_email(email, new_code)
+    # Отправка письма в фоновом режиме
+    background_tasks.add_task(send_verification_email, email, new_code)
 
     return templates.TemplateResponse("verify.html", {
         "request": request,
@@ -308,7 +290,6 @@ async def logout():
 async def forgot_password_page(request: Request):
     return templates.TemplateResponse("forgot_password.html", {"request": request})
 
-# routers/auth.py
 
 @router.post("/reset-password")
 async def reset_password(

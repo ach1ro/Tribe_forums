@@ -8,9 +8,7 @@ import uuid
 
 from database.config import get_db
 from database.models import User
-from database.utils import get_user_from_token
-
-
+from database.utils import get_user_from_token, process_and_save_image, delete_file_from_disk
 
 ALLOWED_EXTENSIONS = {"image/jpeg", "image/png", "image/webp"}
 MAX_FILE_SIZE = 2 * 1024 * 1024 # 2 МБ
@@ -80,29 +78,10 @@ async def update_profile(
         user_tag = f"#{user_tag}"
     user_tag = user_tag.strip().replace(" ", "")
 
-    # Обработка аватарки
     if avatar and avatar.filename:
-        # 1. Проверка размера (опционально, но желательно)
-        content = await avatar.read()
-        if len(content) > MAX_FILE_SIZE:
-            raise HTTPException(status_code=400, detail="Файл слишком большой (макс. 2МБ)")
-        await avatar.seek(0)  # Сбрасываем указатель после чтения
-
-        # 2. Проверка MIME-типа
-        if avatar.content_type not in ALLOWED_EXTENSIONS:
-            raise HTTPException(status_code=400, detail="Разрешены только изображения (jpg, png, webp)")
-
-        # 3. Генерация безопасного имени
-        ext = avatar.filename.split(".")[-1]
-        unique_filename = f"{uuid.uuid4()}.{ext}"
-        file_path = f"static/avatars/{unique_filename}"
-
-        os.makedirs("static/avatars", exist_ok=True)
-        file_path = f"static/avatars/{unique_filename}"
-        with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(avatar.file, buffer)
-
-        user.avatar_url = f"/{file_path}"
+        if user.avatar_url:
+            delete_file_from_disk(user.avatar_url)
+        user.avatar_url = await process_and_save_image(avatar, "static/avatars")
 
     # Валидация никнейма
     if len(username) < 2 or len(username) > 32:
@@ -112,7 +91,6 @@ async def update_profile(
     if len(user_tag) > 15:  # Например, #tag12345
         raise HTTPException(status_code=400, detail="Тег слишком длинный")
 
-    # Валидация описания (Bio)
     # Валидация описания (Bio)
     if bio:
         bio = bio.replace('\r\n', '\n')  # Приводим переносы строк к одному символу

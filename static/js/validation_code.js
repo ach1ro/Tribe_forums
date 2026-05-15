@@ -19,8 +19,6 @@ document.addEventListener('DOMContentLoaded', () => {
         codeInput.addEventListener('paste', (e) => {
             const pasteData = e.clipboardData.getData('text');
             if (!/^\d+$/.test(pasteData)) {
-                // Если вставляют не только цифры — можно либо очистить,
-                // либо дать скрипту выше (input) все исправить автоматически.
             }
         });
     }

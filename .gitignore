@@ -1,0 +1,9 @@
+venv/
+.venv/
+.idea/
+__pycache__/
+*.pyc
+.env
+static/avatars/
+static/forums/
+static/posts/

@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const emailInput = document.getElementById('reset-email');
     const formContainer = emailInput.closest('div').parentNode; // Контейнер формы для вставки ошибки
 
-    // Функция для отрисовки "красивой" ошибки как в Jinja2
+    // Функция для отрисовки красивой ошибки как в Jinja2
     function showBannerError(message, type = 'error') {
         // Удаляем старые сообщения, если они есть
         const oldMsg = document.getElementById('dynamic-msg');

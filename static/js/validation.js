@@ -42,7 +42,6 @@ document.addEventListener('DOMContentLoaded', () => {
             msg.style.color = "#ef4444"; // Красный
             passwordInput.classList.remove('border-green-500');
             passwordInput.classList.add('border-red-500');
-            // Опционально: блокируем кнопку, если пароль не подходит
             if (submitBtn) submitBtn.disabled = true;
         }
     });

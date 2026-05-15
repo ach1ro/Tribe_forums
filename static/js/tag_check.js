@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
             tagInput.classList.add('border-red-500');
             tagInput.classList.remove('border-green-500/30');
             if (submitBtn) submitBtn.disabled = true;
-            return; // ВАЖНО: дальше код (запрос к серверу) не пойдет
+            return;
         }
 
         // 4. ПРОВЕРКА УНИКАЛЬНОСТИ (только если длина ок)

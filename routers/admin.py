@@ -4,6 +4,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from database.config import get_db
 from database.models import User, Forum, Post, UserRole
+from database.utils import delete_file_from_disk
 from routers.users import get_current_user
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -85,7 +86,6 @@ async def admin_create_forum(
     db: Session = Depends(get_db),
     staff: User = Depends(staff_required)
 ):
-    # ДОБАВЛЕНО: creator_id=staff.id
     new_forum = Forum(title=title, description=description, category=category, creator_id=staff.id)
     db.add(new_forum)
     db.commit()
@@ -101,6 +101,9 @@ async def delete_forum(
     forum = db.query(Forum).filter(Forum.id == forum_id).first()
     if not forum:
         raise HTTPException(status_code=404, detail="Форум не найден")
+
+    if forum and forum.avatar_url:
+        delete_file_from_disk(forum.avatar_url)
 
     db.delete(forum)
     db.commit()
@@ -131,7 +134,6 @@ async def toggle_user_status(
     if user.role == "admin":
         raise HTTPException(status_code=400, detail="Нельзя заблокировать вождя!")
 
-    # ВАЖНО: здесь должно быть is_banned, а не is_active!
     user.is_banned = not user.is_banned
     db.commit()
     return {"status": "success", "new_status": user.is_banned}
